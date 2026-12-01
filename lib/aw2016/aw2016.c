@@ -180,9 +180,15 @@ void aw2016_enable_auxrgb_pwm () {
     aw2016_is_pwm_mode = 1;
 }
 
+// leave active PWM mode: LEDs off, chip goes to standby
+// (no software reset needed: whatever uses the chip next sets up the
+//  registers it needs after waking it up, and per the datasheet, standby
+//  keeps the register values and only allows writing RSTR and GCR1)
 void aw2016_disable_auxrgb_pwm () {
-    aw2016_init();
-    //aw2016_is_pwm_mode = 0;
+    if (! aw2016_is_pwm_mode) return;  // nothing to do
+    aw2016_set_global_pwm(0);
+    aw2016_disable_leds();
+    aw2016_sleep();  // also clears aw2016_is_pwm_mode
 }
 
 void aw2016_set_auxrgb_pwm (RGB16_t color) {

@@ -65,6 +65,10 @@ Hardware-specific changes:
     on lights with a aw2016 chip.  It now uses the regular standby low/high
     brightness, like Lockout Mode.  (0283, 0284, 0453)
 
+  - Changed: The aw2016 chip is no longer reset every time the LEDs turn off
+    (which also took 2 ms).  It just goes to standby, so strobes and blinks
+    on aux channels keep their timing.  (0283, 0284, 0453)
+
   - POVD and Batt Color mode keep their configured brightness on lights with
     a aw2016 chip (the fade-in is very slightly different), and the standby
     aux modes are unchanged.  (0283, 0284, 0453)
