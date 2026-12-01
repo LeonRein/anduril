@@ -15,11 +15,23 @@ uint8_t lockout_state(Event event, uint16_t arg) {
     //if (event == EV_click7_hold) { set_level(0); } else
     #endif
     uint8_t click_num = event & B_COUNT;
+    #if NUM_CHANNEL_MODES > 1
+    // after showing manual memory on its own channel (2H), go back to the
+    // regular channel once those LEDs are off (and done fading out)
+    if ((! actual_level)
+        #ifdef USE_SMOOTH_STEPS
+        && (! smooth_steps_in_progress)
+        #endif
+       ) channel_mode = cfg.channel_mode;
+    #endif
     if (  // button pressed 1st or 2nd time
         ((B_CLICK | B_PRESS) == (event & (B_CLICK | B_PRESS)))
         && (click_num <= 2)
     ) {
         uint8_t lvl = cfg.ramp_floors[0];
+        #if NUM_CHANNEL_MODES > 1
+        uint8_t ch = cfg.channel_mode;
+        #endif
         // hold: lowest floor
         if (1 == click_num) {  // 1st click
             if (cfg.ramp_floors[1] < lvl) lvl = cfg.ramp_floors[1];
@@ -27,11 +39,22 @@ uint8_t lockout_state(Event event, uint16_t arg) {
         // click, hold: highest floor (or manual mem level)
         else {  // 2nd click
             #ifdef USE_MANUAL_MEMORY
-            if (cfg.manual_memory) lvl = cfg.manual_memory;
+            if (cfg.manual_memory) {
+                lvl = cfg.manual_memory;
+                #if NUM_CHANNEL_MODES > 1
+                // manual memory is a level *and* a channel mode,
+                // so use the channel it was saved with
+                ch = cfg.manual_memory_channel_mode;
+                #endif
+            }
             else
             #endif
             if (cfg.ramp_floors[1] > lvl) lvl = cfg.ramp_floors[1];
         }
+        #if NUM_CHANNEL_MODES > 1
+        // (turns off the previous channel first, if it's still fading out)
+        set_channel_mode(ch);
+        #endif
         off_state_set_level(lvl);
     }
     // button was released
@@ -104,8 +127,11 @@ uint8_t lockout_state(Event event, uint16_t arg) {
         #if defined(USE_MANUAL_MEMORY) && !defined(USE_MANUAL_MEMORY_TIMER)
         // this clause probably isn't used by any configs any more
         // but is included just in case someone configures it this way
-        if (cfg.manual_memory)
-            set_state(steady_state, cfg.manual_memory);
+        if (cfg.manual_memory) {
+            // (level and channel mode)
+            manual_memory_restore();
+            set_state(steady_state, memorized_level);
+        }
         else
         #endif
         set_state(steady_state, memorized_level);

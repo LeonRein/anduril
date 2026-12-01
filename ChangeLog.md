@@ -25,6 +25,11 @@ General:
     within the ramp floor and ceiling, and reverses at the ends, like the
     ramp.
 
+  - Changed: On lights with channel modes, `Lockout -> 2H` with manual
+    memory uses the channel mode saved with it, not only its brightness.
+    Before, it could show a level saved on one channel (like aux LEDs) on a
+    different channel (like main LEDs), which can be much brighter.
+
 Build / dev tools:
 
   - Renamed `POLICE_STROBE_USES_AUX` to `DONT_USE_POLICE_STROBE_IN_TACTICAL`,

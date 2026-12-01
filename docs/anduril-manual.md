@@ -390,7 +390,8 @@ lockout mode has two levels:
   - `1H`: Light up at the lowest floor level.
 
   - `2H`: Light up at the highest floor level.
-          (or the manual mem level, if there is one)
+          (or the manual mem level, if there is one, on the channel
+           mode it was saved with)
 
   - `3H`: Next channel mode (if more than one is enabled).
 
@@ -1130,7 +1131,9 @@ ramping), and only when that mode uses the default `3H` event handler.
 Custom channel modes may work differently.
 
 On lights with channel modes, manual memory (`Ramp -> 10C`) saves the
-current brightness *and* channel mode.
+current brightness *and* channel mode.  `Lockout -> 2H` also uses both,
+so it lights up the channel mode which was saved, even if a different
+channel mode is selected at the moment.
 
 For lights with an aux RGB control chip, the aux RGB channel modes (the
 solid colors and the adjustable hue mode) follow the regular brightness
