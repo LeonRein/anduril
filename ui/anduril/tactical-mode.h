@@ -4,6 +4,11 @@
 
 #pragma once
 
+// old name, still accepted for custom configs
+#if defined(POLICE_STROBE_USES_AUX) && !defined(DONT_USE_POLICE_STROBE_IN_TACTICAL)
+    #define DONT_USE_POLICE_STROBE_IN_TACTICAL
+#endif
+
 #ifndef TACTICAL_LEVELS
     // high, low, tactical strobe
     // only do color strobe here if it's main LEDs, not aux LEDs

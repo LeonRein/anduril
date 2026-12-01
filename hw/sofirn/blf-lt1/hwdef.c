@@ -23,7 +23,7 @@ bool gradual_tick_blend(uint8_t gt);
 #endif
 
 
-Channel channels[] = {
+const Channel channels[] = {
     { // channel 1 only
         .set_level    = set_level_ch1,
         //.gradual_tick = gradual_tick_ch1,

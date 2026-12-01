@@ -84,7 +84,7 @@ uint8_t strobe_state(Event event, uint16_t arg) {
         // police strobe brighter
         // (or dimmer, like the ramp, if it starts at the top)
         #ifdef USE_POLICE_STROBE_BRIGHTNESS
-        else if (st == police_color_strobe_e) {
+        else if ((st == police_color_strobe_e) && police_strobe_dimmable) {
             ramp_direction = police_strobe_adjust(arg, ramp_direction);
         }
         #endif
@@ -133,7 +133,7 @@ uint8_t strobe_state(Event event, uint16_t arg) {
 
         // police strobe dimmer
         #ifdef USE_POLICE_STROBE_BRIGHTNESS
-        else if (st == police_color_strobe_e) {
+        else if ((st == police_color_strobe_e) && police_strobe_dimmable) {
             police_strobe_adjust(1, -1);
         }
         #endif
@@ -268,12 +268,8 @@ uint8_t police_strobe_level() {
 // change police strobe brightness by one step, within the ramp's limits
 // arg: 0 on the first frame of a button hold
 // returns the direction used, so the caller can keep ramping that way
+// (only call this if police_strobe_dimmable)
 int8_t police_strobe_adjust(uint16_t arg, int8_t dir) {
-    #if defined(USE_CHANNEL_FLAGS) && !defined(USE_AUXRGB_RAMPED_CHANNELS)
-    // aux LEDs on this light are off/low/high only, so police strobe on aux
-    // can't be dimmed (and shouldn't change the main LEDs' brightness)
-    if (channel_is_aux(POLICE_COLOR_STROBE_CH1)) return dir;
-    #endif
     uint8_t b = police_strobe_level();  // also updates ramp limits
     uint8_t lo = ramp_floor;
     uint8_t hi = ramp_ceil;
@@ -294,9 +290,7 @@ int8_t police_strobe_adjust(uint16_t arg, int8_t dir) {
 inline void police_color_strobe_iter() {
     // one iteration of main loop()
     uint8_t del = 66;
-    #ifndef USE_POLICE_STROBE_BRIGHTNESS
     uint8_t bright = memorized_level;
-    #endif
     //uint8_t channel = channel_mode;
 
     for (uint8_t i=0; i<10; i++) {
@@ -304,7 +298,7 @@ inline void police_color_strobe_iter() {
         else if (5 == i) set_channel_mode(POLICE_COLOR_STROBE_CH2);
         #ifdef USE_POLICE_STROBE_BRIGHTNESS
         // (check every flash, so 1H/2H changes show up right away)
-        uint8_t bright = police_strobe_level();
+        if (police_strobe_dimmable) bright = police_strobe_level();
         #endif
         set_level(bright);
         nice_delay_ms(del >> 1);

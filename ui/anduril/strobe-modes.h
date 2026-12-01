@@ -50,6 +50,17 @@ inline void police_color_strobe_iter();
 #endif
 
 #ifdef USE_POLICE_STROBE_BRIGHTNESS
+    // can police strobe brightness be adjusted on this light?
+    // (a compile-time constant, since channels[] is const, so lights
+    //  which can't dim their police colors don't get any of this code)
+    #if defined(USE_CHANNEL_FLAGS) && !defined(USE_AUXRGB_RAMPED_CHANNELS)
+        // aux LEDs on this light are off/low/high only, so police strobe
+        // on aux can't be dimmed (and shouldn't change the main LEDs' level)
+        #define police_strobe_dimmable  \
+            (! channel_is_aux(POLICE_COLOR_STROBE_CH1))
+    #else
+        #define police_strobe_dimmable  1
+    #endif
     uint8_t police_strobe_level();
     int8_t police_strobe_adjust(uint16_t arg, int8_t dir);
 #endif

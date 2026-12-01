@@ -15,7 +15,7 @@ bool gradual_tick_ch1(uint8_t gt);
 bool gradual_tick_ch1_fet(uint8_t gt);
 
 
-Channel channels[] = {
+const Channel channels[] = {
     { // channel 1 only
         .set_level    = set_level_ch1,
         .gradual_tick = gradual_tick_ch1,

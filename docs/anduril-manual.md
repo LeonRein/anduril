@@ -961,7 +961,8 @@ place:
     with its own remembered brightness (separate from the main LEDs)
   - Police strobe: the same brightness as the aux channel modes, which
     `1H` / `2H` in police strobe mode can also change
-  - Number blinks on an aux channel: always full brightness
+  - Number blinks and confirmation blinks on an aux channel: always full
+    brightness
 
 The aux LED behavior can be configured further by entering the Voltage Config
 Menu inside of Batt Check mode.

@@ -22,7 +22,7 @@ void set_auxrgb_pwm(RGB8_t color);
 void set_level_hsv(uint8_t level);
 bool gradual_tick_hsv(uint8_t gt);
 
-Channel channels[] = {
+const Channel channels[] = {
     { // main LEDs
         .set_level    = set_level_udr,
         .gradual_tick = gradual_tick_main,

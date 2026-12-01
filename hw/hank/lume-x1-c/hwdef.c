@@ -17,7 +17,7 @@ void set_power_path(uint8_t ramp_level);
 
 rgb_uint_t get_level_auxrgb(uint8_t level);
 
-Channel channels[] = {
+const Channel channels[] = {
     { // main LEDs
         .set_level    = set_level_udr,
         .gradual_tick = gradual_tick_main,

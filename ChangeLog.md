@@ -28,8 +28,12 @@ General:
 Build / dev tools:
 
   - Renamed `POLICE_STROBE_USES_AUX` to `DONT_USE_POLICE_STROBE_IN_TACTICAL`,
-    since choosing the default Tactical Mode slots is all it does.  Whether
-    police strobe brightness can be adjusted is detected automatically.
+    since choosing the default Tactical Mode slots is all it does.  The old
+    name still works.  Whether police strobe brightness can be adjusted is
+    detected automatically, at compile time.
+
+  - `channels[]` in each hwdef is now `const`, so the compiler can evaluate
+    channel flags at compile time.  This makes some builds a little smaller.
 
 Hardware-specific changes:
 
@@ -49,7 +53,8 @@ Hardware-specific changes:
     is gone.  (0283, 0284, 0453)
 
   - Changed: Number blinks on an aux RGB channel (Batt Check `3C` blink
-    channel) use full aux brightness on lights with a aw2016 chip, since
+    channel) and single confirmation blinks (like entering Lockout) on an
+    aux channel use full aux brightness on lights with a aw2016 chip, since
     the main LED blink level is too dim on aux.  (0283, 0284, 0453)
 
   - Changed: Thermal regulation and the sunset timer adjust aux RGB channels

@@ -705,9 +705,14 @@ void ramp_update_config() {
 }
 
 #ifdef USE_AUXRGB_RAMPED_CHANNELS
+// the current ramp ceiling, read from the config
+// (no side effects, since the FSM's set_level() calls this for aux channels)
 uint8_t ramp_get_ceil() {
-    ramp_update_config();
-    return ramp_ceil;
+    uint8_t which = cfg.ramp_style;
+    #ifdef USE_SIMPLE_UI
+    if (cfg.simple_ui_active) { which = 2; }
+    #endif
+    return cfg.ramp_ceils[which];
 }
 
 // the remembered brightness for channel ch's group (main or aux)

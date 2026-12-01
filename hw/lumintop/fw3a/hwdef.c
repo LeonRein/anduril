@@ -9,7 +9,7 @@ void set_level_main(uint8_t level);
 bool gradual_tick_main(uint8_t gt);
 
 
-Channel channels[] = {
+const Channel channels[] = {
     { // main LEDs
         .set_level    = set_level_main,
         .gradual_tick = gradual_tick_main

@@ -19,7 +19,7 @@ bool gradual_tick_auto_3ch_blend(uint8_t gt);
 bool gradual_tick_red_white_blend(uint8_t gt);
 
 
-Channel channels[] = {
+const Channel channels[] = {
     { // manual blend of warm and cool white
         .set_level    = set_level_white_blend,
         .gradual_tick = gradual_tick_white_blend,
