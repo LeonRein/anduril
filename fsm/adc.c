@@ -440,20 +440,25 @@ PROGMEM const uint8_t voltage_blinks[] = {
 };
 #endif
 void battcheck() {
+    // read the voltage once, so all digits come from the same measurement
+    // (it keeps updating while the first digits blink, and near a boundary
+    //  like 3.999 / 4.000 V the digits would otherwise not match: "3.90")
     #ifdef BATTCHECK_VpT
         #ifdef USE_VOLTAGE16
+            uint16_t v = voltage16;
             // 3.69V -> 36
-            blink_num(voltage16 / dV16);
+            blink_num(v / dV16);
             #ifdef USE_EXTRA_BATTCHECK_DIGIT
                 // 0.01V precision
                 // 3.69V -> 9
-                blink_num((voltage16 % dV16) / cV16);
+                blink_num((v % dV16) / cV16);
             #endif
         #else
-            blink_num(voltage / dV);
+            uint8_t v = voltage;
+            blink_num(v / dV);
             #ifdef USE_EXTRA_BATTCHECK_DIGIT
                 // 0.02V precision, 0 1 2 3 4 remainder -> .00 .02 .04 .06 .08V
-                blink_num((voltage % dV) * (10/dV));
+                blink_num((v % dV) * (10/dV));
             #endif
         #endif
     #else

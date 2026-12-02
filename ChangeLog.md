@@ -30,6 +30,11 @@ General:
     Before, it could show a level saved on one channel (like aux LEDs) on a
     different channel (like main LEDs), which can be much brighter.
 
+  - Fixed: Battery check could blink digits from two different voltage
+    readings, like "3.90" for a battery at 3.99 / 4.00 V.  It read the
+    voltage again for the last digit, a few seconds after the first ones.
+    Now all digits come from one reading.
+
 Build / dev tools:
 
   - Renamed `POLICE_STROBE_USES_AUX` to `DONT_USE_POLICE_STROBE_IN_TACTICAL`,
