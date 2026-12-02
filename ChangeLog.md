@@ -35,6 +35,12 @@ General:
     voltage again for the last digit, a few seconds after the first ones.
     Now all digits come from one reading.
 
+  - Fixed: With Smooth Steps on, Batt Check (and other number readouts)
+    could skip the readout when started with quick clicks, while the light
+    was still fading out from the clicks.  In Simple UI, the light then just
+    turned off.  The animation frame now runs at the end of the main loop,
+    so a new mode always starts with working delays.
+
 Build / dev tools:
 
   - Renamed `POLICE_STROBE_USES_AUX` to `DONT_USE_POLICE_STROBE_IN_TACTICAL`,

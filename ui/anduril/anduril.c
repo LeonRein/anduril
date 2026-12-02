@@ -309,12 +309,6 @@ void setup() {
 // runs repeatedly whenever light is "on" (not in standby)
 void loop() {
 
-    #ifdef USE_SMOOTH_STEPS
-    if (cfg.smooth_steps_style && smooth_steps_in_progress) {
-        smooth_steps_iter();
-    }
-    #endif
-
     // "current_state" is volatile, so cache it to reduce code size
     StatePtr state = current_state;
 
@@ -403,6 +397,21 @@ void loop() {
     else {
         // reduce power slightly, until next clock tick
         idle_mode();
+    }
+    #endif
+
+    #ifdef USE_SMOOTH_STEPS
+    // Animation frame last: if an event arrives during its delay (like the
+    // end of a click sequence, or a state change), nice delays stay
+    // interrupted until main() resets them.  At the end of loop(), nothing
+    // else runs before that.  (At the start, the code above ran with every
+    // delay already aborted: for example, Batt Check right after 3C skipped
+    // its readout and, in Simple UI, turned off.)
+    // (no need to check cfg.smooth_steps_style: only set_level_smooth()
+    //  starts an animation, and if the setting changes during one, it
+    //  still has to finish to clear smooth_steps_in_progress)
+    if (smooth_steps_in_progress) {
+        smooth_steps_iter();
     }
     #endif
 
