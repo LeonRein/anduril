@@ -375,6 +375,19 @@ void mcu_set_auxrgb_power (uint8_t value) {
 }
 #endif
 
+////////// EEPROM //////////
+
+void mcu_eeprom_update_byte(uint8_t *addr, uint8_t value) {
+    volatile uint8_t *p = (volatile uint8_t *)(MAPPED_EEPROM_START + (uint16_t)addr);
+    if (*p == value) return;
+    while (NVMCTRL.STATUS & NVMCTRL_EEBUSY_bm) {}
+    // command first, then the store starts the erase/write
+    _PROTECTED_WRITE_SPM(NVMCTRL.CTRLA, NVMCTRL_CMD_EEERWR_gc);
+    *p = value;
+    _PROTECTED_WRITE_SPM(NVMCTRL.CTRLA, NVMCTRL_CMD_NONE_gc);
+}
+
+
 ////////// misc //////////
 
 void reboot() {

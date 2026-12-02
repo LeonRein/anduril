@@ -128,6 +128,16 @@ void mcu_set_aux1_power (uint8_t power);
 void mcu_set_auxrgb_power (uint8_t value);
 
 
+////////// EEPROM //////////
+
+// avr-libc's eeprom_write_byte() stores first and sets the erase/write
+// command afterward (the tinyAVR page-buffer sequence).  AVR Dx has no
+// EEPROM page buffer, so that store is dropped while CTRLA is NOCMD,
+// which loses the first byte written after each reset.
+#define MCU_EEPROM_UPDATE_BYTE  mcu_eeprom_update_byte
+void mcu_eeprom_update_byte(uint8_t *addr, uint8_t value);
+
+
 ////////// misc //////////
 
 void reboot();
