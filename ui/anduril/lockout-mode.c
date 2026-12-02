@@ -52,8 +52,13 @@ uint8_t lockout_state(Event event, uint16_t arg) {
             if (cfg.ramp_floors[1] > lvl) lvl = cfg.ramp_floors[1];
         }
         #if NUM_CHANNEL_MODES > 1
-        // (turns off the previous channel first, if it's still fading out)
-        set_channel_mode(ch);
+        if (ch != channel_mode) {
+            // turn off the previous channel first (it may still be fading
+            // out), so its level doesn't carry over to the new channel,
+            // then fade in from 0
+            set_level(0);
+            set_channel_mode(ch);
+        }
         #endif
         off_state_set_level(lvl);
     }

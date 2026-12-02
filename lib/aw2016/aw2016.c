@@ -185,10 +185,17 @@ void aw2016_set_auxrgb_pwm (RGB16_t color) {
 
 // pick the lowest current range which can display brightness 'top'
 // (lower current means higher PWM duty cycle, which flickers less)
+// A brightness up to about 1.2 % above a range's full scale still uses
+// that range at full PWM, so levels just above a range limit (like the
+// default standby high, level 53) show steady, without PWM, instead of at
+// about half duty cycle on the next range.  (With the aux ramp, the levels
+// next to each range limit differ by more than that, so no two levels
+// look the same.)
 static uint8_t aw2016_pick_range (uint16_t top) {
     uint8_t range;
     for (range = 0;  range < (AW2016_NUM_RANGES - 1);  range ++) {
-        if (top <= pgm_read_word(aw2016_range_units + range)) break;
+        uint16_t full = pgm_read_word(aw2016_range_units + range);
+        if (top <= full + (full >> 7) + (full >> 8)) break;
     }
     return range;
 }

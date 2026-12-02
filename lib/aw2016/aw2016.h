@@ -81,9 +81,11 @@ typedef enum {
 #define AW2016_DEFAULT_POVD  34
 #endif
 // Brightness steps for `8H` (standby low / high, POVD), as aux ramp levels,
-// also converted from the old rows (rows 0 and 1 are both below level 1)
+// in ascending order, also converted from the old rows (rows 0 and 1 are
+// both below level 1).  The top step is there twice (149 is only 1 %
+// dimmer than 150), to make it easier to hit the top (requested by Hank).
 #ifndef AW2016_CONFIG_LEVELS
-#define AW2016_CONFIG_LEVELS  1, 3, 6, 10, 21, 34, 44, 53, 68, 81, 102, 126, 150
+#define AW2016_CONFIG_LEVELS  1, 3, 6, 10, 21, 34, 44, 53, 68, 81, 102, 126, 149, 150
 #endif
 // lowest POVD brightness step (the old rows started at row 5 for POVD)
 #ifndef AW2016_POVD_LEVEL_MIN

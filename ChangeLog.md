@@ -28,7 +28,8 @@ General:
   - Changed: On lights with channel modes, `Lockout -> 2H` with manual
     memory uses the channel mode saved with it, not only its brightness.
     Before, it could show a level saved on one channel (like aux LEDs) on a
-    different channel (like main LEDs), which can be much brighter.
+    different channel (like main LEDs), which can be much brighter.  (The
+    hue or tint is the current one, not the one saved with manual memory.)
 
   - Fixed: Battery check could blink digits from two different voltage
     readings, like "3.90" for a battery at 3.99 / 4.00 V.  It read the
@@ -89,10 +90,6 @@ Hardware-specific changes:
     modes) now waits 5 ms before using the chip again, as Awinic's software
     design guide requires, instead of 2 ms.  (0283, 0284, 0453)
 
-  - POVD and Batt Color mode keep their configured brightness on lights with
-    a aw2016 chip (the fade-in is very slightly different), and the standby
-    aux modes are unchanged.  (0283, 0284, 0453)
-
   - Fixed: The aw2016 chip ran its PWM in "exponential" mode (the chip's
     default), but all brightness math assumes linear PWM.  The chip's
     exponential mode is a coarse piecewise-linear curve (PWM p looks like
@@ -107,10 +104,14 @@ Hardware-specific changes:
     `Batt Color -> 8H`) are now aux ramp levels, with the same steps and
     defaults as before, converted with the measured exponential curve, so
     they look about the same.  The color balance is now the same everywhere
-    (low standby levels used a more red balance before).  The duplicate top
-    step of `8H` is gone.  After updating, `8H` settings from older
-    firmware are reinterpreted, so set them again (or factory reset).
+    (low standby levels used a more red balance before).  `Off -> 8H` in
+    the normal and fast breathing modes now changes standby low, which
+    those modes are based on (it changed standby high before).
     (0283, 0284, 0453)
+
+  - Breaking change: The saved settings layout changed on lights with a
+    aw2016 chip, so do a factory reset after updating (flashing usually
+    erases the settings anyway).  (0283, 0284, 0453)
 
   - Fixed: The aw2016 power levels (5, 10, 15, 30 mA) are not exactly
     1:2:3:6, so the aux ramp had small jumps where it changed power level.

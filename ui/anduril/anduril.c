@@ -234,6 +234,17 @@
 #endif
 
 
+// start the aux channel group at its default brightness
+// (memorized_level is for the saved channel's group)
+static inline void setup_channel_groups() {
+    #ifdef USE_AUXRGB_RAMPED_CHANNELS
+    if (channel_is_aux(cfg.channel_mode))
+        memorized_level = DEFAULT_AUX_LEVEL;
+    else
+        other_group_level = DEFAULT_AUX_LEVEL;
+    #endif
+}
+
 // runs one time at boot, when power is connected
 void setup() {
 
@@ -260,15 +271,7 @@ void setup() {
         #endif
 
         load_config();
-
-        #ifdef USE_AUXRGB_RAMPED_CHANNELS
-        // start the aux channel group at its default brightness
-        // (memorized_level is for the saved channel's group)
-        if (channel_is_aux(cfg.channel_mode))
-            memorized_level = DEFAULT_AUX_LEVEL;
-        else
-            other_group_level = DEFAULT_AUX_LEVEL;
-        #endif
+        setup_channel_groups();
 
         #if defined(USE_MANUAL_MEMORY) && defined(USE_MANUAL_MEMORY_TIMER)
         // without this, initial boot-up brightness is wrong
@@ -288,6 +291,7 @@ void setup() {
         // dual switch: e-switch + power clicky
         // power clicky acts as a momentary mode
         load_config();
+        setup_channel_groups();
 
         #if defined(USE_CHANNEL_MODES)
         // add channel mode functions underneath every other state

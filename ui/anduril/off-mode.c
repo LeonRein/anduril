@@ -372,7 +372,10 @@ uint8_t off_state(Event event, uint16_t arg) {
             // and rotate the appropriate config setting
             // through the aux ramp levels in AW2016_CONFIG_LEVELS
             uint8_t mode = cfg.auxrgb_off_mode >> 4;  // off/low/high/blinking
-            uint8_t hi = (mode > aux_low_e) ? 1 : 0;
+            // (normal and fast breathing are based on standby low)
+            uint8_t hi = ((mode > aux_low_e)
+                          && (mode != aux_aw2016_breathing_e)
+                          && (mode != aux_aw2016_breathing_fast_e)) ? 1 : 0;
             uint8_t aux_level = hi
                     ? cfg.aw2016_level_hi
                     : cfg.aw2016_level_lo;
