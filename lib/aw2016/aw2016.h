@@ -20,16 +20,16 @@
 // active (PWM) modes use 16-bit "aw2016 units", see AW2016_UNITS_MAX below
 #define RGB_BITS  16
 
-// The chip is used in a few different ways:
-// - Passive (aw2016_set_auxrgb_power): off / low / high per color, using the
-//   user's standby "low" and "high" rows from aw2016_ramp[].
+// The chip is used in a few different ways, all with the same brightness
+// scale ("aw2016 units", see below) and automatic current range selection:
+// - Passive (aw2016_set_auxrgb_power): off / low / high per color, at the
+//   user's standby "low" and "high" brightness.
 // - Animations (aw2016_animation_do): breathing patterns run by the chip,
-//   also using the standby rows.
-// - Active, auto-ranging (aw2016_set_auxrgb_pwm): any color and brightness,
-//   in aw2016 units.  Used by aux channel modes, which follow the ramp.
-// - Active, fixed row (aw2016_set_auxrgb_pwm_row): raw PWM on top of one row
-//   of aw2016_ramp[].  Used by POVD / batt color mode, where the user picks
-//   a row, so the steady display uses analog dimming instead of PWM.
+//   relative to the standby brightness.
+// - Active (aw2016_set_auxrgb_pwm): any color and brightness.  Used by aux
+//   channel modes (which follow the ramp) and POVD / batt color mode.
+// The user's brightness settings (standby low / high, POVD) are levels of
+// the aux RGB ramp (get_level_auxrgb(), PWM3_LEVELS in the hwdef).
 
 // available aux RGB hardware power levels
 // (power used at PWM=255)
@@ -43,65 +43,54 @@ typedef enum {
 
 ////////// const data //////////
 
-// coarse brightness ramp and color balance using as little PWM as possible
-// PWM modes are hella strobey, but it's unavoidable
-// (power levels are estimated, not actual, and don't include overhead)
-// FIXME: green is still too bright sometimes
-PROGMEM const uint8_t aw2016_ramp[] = {
-    // power   ,  R, G, B, PWM
-    AW2016_5mA ,  4, 1, 1,   2,  // barely visible
-    AW2016_5mA ,  4, 1, 1,   6,  // 0.03 mA
-    AW2016_5mA ,  4, 1, 1,  24,  // 0.13 mA  <-- about right for "aux low" mode
-    AW2016_5mA ,  4, 1, 1,  75,  // 0.4 mA
-    AW2016_5mA ,  4, 1, 1, 150,  // 0.8 mA
-    AW2016_5mA ,  4, 1, 1, 255,  // 1.3 mA
-    AW2016_5mA ,  9, 2, 3, 255,  //   3 mA  <-- default POVD
-    AW2016_5mA , 12, 3, 4, 255,  //   4 mA
-    AW2016_5mA , 15, 4, 5, 255,  //   5 mA  <-- about right for "aux high" mode
-    AW2016_10mA, 12, 3, 4, 255,  //   8 mA
-    AW2016_10mA, 15, 4, 5, 255,  //  10 mA
-    AW2016_15mA, 15, 4, 5, 255,  //  15 mA
-    AW2016_30mA, 12, 3, 4, 255,  //  24 mA
-    AW2016_30mA, 15, 4, 5, 255,  //  30 mA  <-- "R G Bling" modes
-    // duplicate, to make it easier to hit the top level
-    // (requested by Hank)
-    AW2016_30mA, 15, 4, 5, 255,  //  dupe
-};
-#define aw2016_ramp_get(row,col)  pgm_read_byte(aw2016_ramp + (5*row) + col)
-#define AW2016_RAMP_SIZE    (sizeof(aw2016_ramp))
-#define AW2016_RAMP_LEVELS  (sizeof(aw2016_ramp)/5)
-#define AW2016_RAMP_DEFAULT    8
-#define AW2016_RAMP_MIN_NOPWM  5
-// default for each configurable brightness
-// (0-based row indexes into table above)
-#define AW2016_DEFAULT_LO    2
-#define AW2016_DEFAULT_HI    8
-#define AW2016_DEFAULT_POVD  6
+// Brightness is given in "aw2016 units", per color channel, with the color
+// balance below.  AW2016_UNITS_MAX is full brightness (30 mA at PWM 255).
+// The driver picks the lowest current range which can show the requested
+// color, then scales the PWM values to match.  So the same brightness always
+// looks the same, regardless of which current range is used, and dim colors
+// use the highest PWM duty cycle possible (less flicker, finer color steps).
+// The chip's PWM runs in linear mode (see aw2016_enable_leds()), so
+// brightness is proportional to PWM within each range.
+#define AW2016_UNITS_MAX  1530
 
-// Active (PWM) modes use automatic power level selection ("auto-ranging").
-// Brightness is given in "aw2016 units", per color channel:
-//   1 unit = PWM 1/255 at 5 mA, with the color balance below
-// The driver picks the lowest current which can show the requested color,
-// then scales the PWM values to match.  So the same brightness always looks
-// the same, regardless of which current range is used, and dim colors use
-// the highest PWM duty cycle possible (less flicker, finer color steps).
-// Current ranges are 5, 10, 15, 30 mA, i.e. multipliers 1, 2, 3, 6.
-#define AW2016_RANGE_MULT_MAX  6  // 30 mA / 5 mA
-#define AW2016_UNITS_MAX  (255 * AW2016_RANGE_MULT_MAX)  // 30 mA at PWM 255
-// how many units make 1 PWM step at the highest current range
-#define AW2016_UNITS_PER_PWM  AW2016_RANGE_MULT_MAX
-// convert aw2016 units to 0..255 PWM for fixed-row mode (rounded up,
-// so a non-zero brightness stays non-zero)
-#define aw2016_units_to_row_pwm(u)  \
-    (((u) + (AW2016_UNITS_PER_PWM - 1)) / AW2016_UNITS_PER_PWM)
+// Full scale (PWM 255) of each current range (5, 10, 15, 30 mA), in units.
+// The ranges are not exactly 1:2:3:6.  These are measured on a Fireflies E12
+// (Lume10, aw2016) with a phone camera, relative to 30 mA:
+//   5 mA 0.1866, 10 mA 0.3695, 15 mA 0.5391  (1/6, 1/3, 1/2 nominal)
+// (calibration firmware, method, and data: github.com/LeonRein/anduril-cal)
+#ifndef AW2016_RANGE_UNITS
+#define AW2016_RANGE_UNITS  286, 565, 825, AW2016_UNITS_MAX
+#endif
 
-// how active PWM mode is configured (aw2016_active_range):
-//   0..3 = auto-ranging, index into aw2016_range_current[]
-//   AW2016_RANGE_ROW | row = fixed row from aw2016_ramp[]
+// how the current range is configured (aw2016_active_range):
+//   0..3 = index into aw2016_range_current[]
 //   AW2016_RANGE_NONE = not configured yet
-#define AW2016_RANGE_ROW   0x80
 #define AW2016_RANGE_NONE  0xff
-// color balance for active modes (same as the brightest standby rows)
+
+// Default brightness settings, as 1-based levels of the aux RGB ramp
+// (PWM3_LEVELS).  These match the brightness of the old fixed brightness
+// rows (standby low = row 2, standby high = row 8, POVD = row 6), which
+// used the chip's exponential PWM mode, converted with its measured curve.
+#ifndef AW2016_DEFAULT_LO
+#define AW2016_DEFAULT_LO     3
+#endif
+#ifndef AW2016_DEFAULT_HI
+#define AW2016_DEFAULT_HI    53
+#endif
+#ifndef AW2016_DEFAULT_POVD
+#define AW2016_DEFAULT_POVD  34
+#endif
+// Brightness steps for `8H` (standby low / high, POVD), as aux ramp levels,
+// also converted from the old rows (rows 0 and 1 are both below level 1)
+#ifndef AW2016_CONFIG_LEVELS
+#define AW2016_CONFIG_LEVELS  1, 3, 6, 10, 21, 34, 44, 53, 68, 81, 102, 126, 150
+#endif
+// lowest POVD brightness step (the old rows started at row 5 for POVD)
+#ifndef AW2016_POVD_LEVEL_MIN
+#define AW2016_POVD_LEVEL_MIN  21
+#endif
+
+// color balance (analog current per color, 0..15)
 #ifndef AW2016_ACTIVE_CAL_R
 #define AW2016_ACTIVE_CAL_R  15
 #endif
@@ -139,14 +128,12 @@ inline void aw2016_hwdef_setup ();
 // reset to default state
 void aw2016_init ();
 
-// activate a row in the aw2016 brightness ramp
-void aw2016_set_ramp_current (uint8_t row);
-// helper for rotating through ramp levels
-uint8_t aw2016_next_ramp_row (uint8_t row, bool nopwm);
-
-// set raw PWM values (0 to 255, not aw2016 units) on top of a fixed row of
-// aw2016_ramp[] (no auto-ranging)
-void aw2016_set_auxrgb_pwm_row (RGB16_t pwm, uint8_t row);
+// brightness of a 1-based aux ramp level, in aw2016 units
+// (for the user's brightness settings; out-of-range values are limited)
+uint16_t aw2016_level_units (uint8_t level);
+// next `8H` brightness step after 'level' (an aux ramp level),
+// skipping steps below 'lowest', and wrapping around after the last one
+uint8_t aw2016_next_level (uint8_t level, uint8_t lowest);
 
 // start or continue an animation
 void aw2016_animation_do (uint8_t pattern, uint8_t color);
@@ -171,7 +158,7 @@ void aw2016_enable_auxrgb_pwm ();
 void aw2016_disable_auxrgb_pwm ();
 
 // set RGB values for active PWM mode
-// (in aw2016 units, 0 to AW2016_UNITS_MAX per channel, auto-ranging)
+// (in aw2016 units, 0 to AW2016_UNITS_MAX per channel)
 #define set_auxrgb_pwm  aw2016_set_auxrgb_pwm
 void aw2016_set_auxrgb_pwm (RGB16_t color);
 

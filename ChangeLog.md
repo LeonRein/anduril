@@ -93,6 +93,30 @@ Hardware-specific changes:
     a aw2016 chip (the fade-in is very slightly different), and the standby
     aux modes are unchanged.  (0283, 0284, 0453)
 
+  - Fixed: The aw2016 chip ran its PWM in "exponential" mode (the chip's
+    default), but all brightness math assumes linear PWM.  The chip's
+    exponential mode is a coarse piecewise-linear curve (PWM p looks like
+    linear p/2 below 128, p-64 below 192, 2p-256 above), so the aux RGB
+    ramp had visible jumps and mixed colors were off.  It now uses linear
+    PWM everywhere.  (0283, 0284, 0453)
+
+  - Changed: Standby low / high, breathing, POVD, and Batt Color mode on
+    lights with a aw2016 chip use the same brightness scale and automatic
+    power level selection as the aux channel modes, instead of a separate
+    table of fixed power levels.  Their brightness settings (`Off -> 8H`,
+    `Batt Color -> 8H`) are now aux ramp levels, with the same steps and
+    defaults as before, converted with the measured exponential curve, so
+    they look about the same.  The color balance is now the same everywhere
+    (low standby levels used a more red balance before).  The duplicate top
+    step of `8H` is gone.  After updating, `8H` settings from older
+    firmware are reinterpreted, so set them again (or factory reset).
+    (0283, 0284, 0453)
+
+  - Fixed: The aw2016 power levels (5, 10, 15, 30 mA) are not exactly
+    1:2:3:6, so the aux ramp had small jumps where it changed power level.
+    It now uses measured ratios (1 : 1.980 : 2.889 : 5.358, from a Fireflies
+    E12 with a Lume10 driver).  (0283, 0284, 0453)
+
 # 2026-10-26
 
 Mostly just new models, and hardware-specific fixes.  Also some internal

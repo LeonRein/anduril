@@ -23,18 +23,23 @@ static void aw2016_set_global_current (aw2016_current_t cur);
 static void aw2016_set_rgb_calibration (uint8_t r, uint8_t g, uint8_t b);
 static void aw2016_set_global_pwm (uint8_t pwm);
 static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b);
-static uint8_t aw2016_scale_pwm (uint16_t value, uint8_t mult);
+static uint8_t aw2016_pick_range (uint16_t top);
+static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range);
+static void aw2016_show (RGB16_t color);
 
 
-////////// const data for active (auto-ranging) mode //////////
+////////// const data //////////
 
-// current ranges for active PWM mode, from lowest to highest
+// current ranges, from lowest to highest
 PROGMEM const uint8_t aw2016_range_current[] = {
     AW2016_5mA, AW2016_10mA, AW2016_15mA, AW2016_30mA,
 };
-// brightness multiplier for each range above (relative to 5 mA)
-PROGMEM const uint8_t aw2016_range_mult[] = { 1, 2, 3, AW2016_RANGE_MULT_MAX };
-#define AW2016_NUM_RANGES  sizeof(aw2016_range_mult)
+// full scale brightness of each range above, in aw2016 units
+PROGMEM const uint16_t aw2016_range_units[] = { AW2016_RANGE_UNITS };
+#define AW2016_NUM_RANGES  sizeof(aw2016_range_current)
+
+// `8H` brightness steps, as aux ramp levels
+PROGMEM const uint8_t aw2016_config_levels[] = { AW2016_CONFIG_LEVELS };
 
 
 ////////// TWI / I2C stuff //////////
@@ -67,8 +72,13 @@ void aw2016_init () {
     _delay_ms(5);
     aw2016_wake();
 
-    // default power and rgb calibration
-    aw2016_set_ramp_current(AW2016_RAMP_DEFAULT);
+    // color balance
+    // (the same for everything, so it only needs to be set after a reset;
+    //  standby keeps the register values)
+    aw2016_set_rgb_calibration(AW2016_ACTIVE_CAL_R,
+                               AW2016_ACTIVE_CAL_G,
+                               AW2016_ACTIVE_CAL_B);
+    aw2016_set_global_current(AW2016_5mA);
 
     // default to all 3 channels as manual mode
     aw2016_set_animation_mode(false);
@@ -77,36 +87,21 @@ void aw2016_init () {
     aw2016_sleep();
 }
 
-void aw2016_set_ramp_current (uint8_t row) {
-    uint8_t current = aw2016_ramp_get(row, 0);
-    uint8_t r_cal   = aw2016_ramp_get(row, 1);
-    uint8_t g_cal   = aw2016_ramp_get(row, 2);
-    uint8_t b_cal   = aw2016_ramp_get(row, 3);
-    //uint8_t pwm     = aw2016_ramp_get(row, 4);
-    aw2016_set_rgb_calibration(r_cal, g_cal, b_cal);
-    aw2016_set_global_current(current);
-    // active PWM mode must reconfigure the chip before next use
-    aw2016_active_range = AW2016_RANGE_NONE;
+uint16_t aw2016_level_units (uint8_t level) {
+    if (! level) level = 1;
+    if (level > RAMP_SIZE) level = RAMP_SIZE;
+    return get_level_auxrgb(level);
 }
 
-uint8_t aw2016_next_ramp_row (uint8_t row, bool nopwm) {
-    row = (row + 1) % AW2016_RAMP_LEVELS;
-    if (nopwm && (row < AW2016_RAMP_MIN_NOPWM))
-        row = AW2016_RAMP_MIN_NOPWM;
-    return row;
-}
-
-void aw2016_set_auxrgb_pwm_row (RGB16_t pwm, uint8_t row) {
-    if (! aw2016_is_pwm_mode) { enable_auxrgb_pwm(); }
-    uint8_t config = AW2016_RANGE_ROW | row;
-    if (aw2016_active_range != config) {
-        aw2016_set_global_pwm(0);  // avoid a flash while reconfiguring
-        aw2016_set_ramp_current(row);
-        aw2016_active_range = config;
+uint8_t aw2016_next_level (uint8_t level, uint8_t lowest) {
+    uint8_t first = 0;
+    for (uint8_t i = 0;  i < sizeof(aw2016_config_levels);  i ++) {
+        uint8_t step = pgm_read_byte(aw2016_config_levels + i);
+        if (step < lowest) continue;
+        if (! first) first = step;
+        if (step > level) return step;
     }
-    aw2016_set_rgb_pwm(aw2016_scale_pwm(pwm.r, 1),
-                       aw2016_scale_pwm(pwm.g, 1),
-                       aw2016_scale_pwm(pwm.b, 1));
+    return first;  // wrap around
 }
 
 
@@ -119,9 +114,9 @@ void aw2016_set_auxrgb_power (uint8_t power) {
         aw2016_init();
     }
 
-    else if (aw2016_is_pwm_mode) {
-        aw2016_disable_auxrgb_pwm();
-    }
+    // passive mode uses the chip the same way as active PWM mode,
+    // so switching needs no reconfiguration
+    aw2016_is_pwm_mode = 0;
 
     // add handling for sleep and wake if power = 0x00
     if (! power) {
@@ -143,31 +138,17 @@ void aw2016_set_auxrgb_power (uint8_t power) {
         aw2016_enable_leds();
     }
 
-    // configure power level and color balance
+    // off / low / high per color, at the user's standby brightness
     // (passive mode is for off/low/high output like standby aux;
     //  aux channels and POVD use active PWM mode instead)
-    if (power & 0b101010)
-        aw2016_set_ramp_current(cfg.aw2016_level_hi);
-    else
-        aw2016_set_ramp_current(cfg.aw2016_level_lo);
-
-    // set PWM values
-    uint8_t leds[] = { AW_R_CH, AW_G_CH, AW_B_CH };
-    for (uint8_t i = 0; i < 3; i ++) {
-        uint8_t led = leds[i];
-        uint8_t lvl = (power >> (i<<1)) & 0x03;
-        switch (lvl) {
-            case 0:  // off
-                aw2016_set_led(led, 0);
-                break;
-            case 1:  // low
-                aw2016_set_led(led, aw2016_ramp_get(cfg.aw2016_level_lo, 4));
-                break;
-            default:  // high
-                aw2016_set_led(led, aw2016_ramp_get(cfg.aw2016_level_hi, 4));
-                break;
-        }
-    }
+    uint16_t lo = aw2016_level_units(cfg.aw2016_level_lo);
+    uint16_t hi = aw2016_level_units(cfg.aw2016_level_hi);
+    uint16_t units[] = { 0, lo, hi, hi };
+    RGB16_t color;
+    color.r = units[(power     ) & 0x03];
+    color.g = units[(power >> 2) & 0x03];
+    color.b = units[(power >> 4) & 0x03];
+    aw2016_show(color);
 }
 
 void aw2016_enable_auxrgb_pwm () {
@@ -179,8 +160,7 @@ void aw2016_enable_auxrgb_pwm () {
         aw2016_set_global_pwm(0);  // ensure no rgb blip before turning on
         aw2016_enable_leds();
     }
-    // power level and color balance get set by aw2016_set_auxrgb_pwm()
-    aw2016_active_range = AW2016_RANGE_NONE;
+    // the current range gets set by aw2016_set_auxrgb_pwm()
     aw2016_is_pwm_mode = 1;
 }
 
@@ -197,26 +177,42 @@ void aw2016_disable_auxrgb_pwm () {
 
 void aw2016_set_auxrgb_pwm (RGB16_t color) {
     if (! aw2016_is_pwm_mode) { enable_auxrgb_pwm(); }
+    aw2016_show(color);
+}
 
+
+////////// misc internal stuff //////////
+
+// pick the lowest current range which can display brightness 'top'
+// (lower current means higher PWM duty cycle, which flickers less)
+static uint8_t aw2016_pick_range (uint16_t top) {
+    uint8_t range;
+    for (range = 0;  range < (AW2016_NUM_RANGES - 1);  range ++) {
+        if (top <= pgm_read_word(aw2016_range_units + range)) break;
+    }
+    return range;
+}
+
+// convert aw2016 units to PWM (0..255, rounded) for a current range
+static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range) {
+    uint16_t full = pgm_read_word(aw2016_range_units + range);
+    if (value > full) value = full;
+    return ((uint32_t)value * 255 + (full >> 1)) / full;
+}
+
+// show a color, in aw2016 units, on an awake chip with LEDs enabled
+static void aw2016_show (RGB16_t color) {
     // find the brightest channel
     uint16_t top = color.r;
     if (color.g > top) top = color.g;
     if (color.b > top) top = color.b;
 
-    // pick the lowest current range which can display this color
-    // (lower current means higher PWM duty cycle, which flickers less)
-    uint8_t range;
-    uint8_t mult;
-    for (range = 0;  ;  range ++) {
-        mult = pgm_read_byte(aw2016_range_mult + range);
-        if ((range >= (AW2016_NUM_RANGES - 1))
-            || (top <= (uint16_t)255 * mult)) break;
-    }
+    uint8_t range = aw2016_pick_range(top);
 
     // scale each channel to the chosen range
-    uint8_t r = aw2016_scale_pwm(color.r, mult);
-    uint8_t g = aw2016_scale_pwm(color.g, mult);
-    uint8_t b = aw2016_scale_pwm(color.b, mult);
+    uint8_t r = aw2016_units_to_pwm(color.r, range);
+    uint8_t g = aw2016_units_to_pwm(color.g, range);
+    uint8_t b = aw2016_units_to_pwm(color.b, range);
 
     uint8_t old_range = aw2016_active_range;
     uint8_t current = pgm_read_byte(aw2016_range_current + range);
@@ -224,11 +220,8 @@ void aw2016_set_auxrgb_pwm (RGB16_t color) {
     if (range == old_range) {  // same range, only PWM changes
         aw2016_set_rgb_pwm(r, g, b);
     }
-    else if (old_range >= AW2016_NUM_RANGES) {  // not auto-ranging yet
+    else if (old_range >= AW2016_NUM_RANGES) {  // range unknown
         aw2016_set_global_pwm(0);  // avoid a flash while reconfiguring
-        aw2016_set_rgb_calibration(AW2016_ACTIVE_CAL_R,
-                                   AW2016_ACTIVE_CAL_G,
-                                   AW2016_ACTIVE_CAL_B);
         aw2016_set_global_current(current);
         aw2016_set_rgb_pwm(r, g, b);
     }
@@ -246,9 +239,6 @@ void aw2016_set_auxrgb_pwm (RGB16_t color) {
     aw2016_active_range = range;
 }
 
-
-////////// misc internal stuff //////////
-
 // chip enters standby mode of 10uA
 static void aw2016_sleep () {
     aw2016_write_reg(0x01, 0x00);
@@ -264,8 +254,11 @@ static void aw2016_wake () {
     aw2016_is_awake = 1;
 }
 
-// enables all leds
-static void aw2016_enable_leds () { aw2016_write_reg(0x30, 0x07); }
+// enables all leds, with linear PWM (LCTR bit 3, EXP: 1 = linear)
+// (the default "exponential" mode is a coarse piecewise-linear curve:
+//  PWM p shows like linear p/2 below 128, p-64 below 192, and 2p-256 above,
+//  measured; all brightness math here assumes linear PWM)
+static void aw2016_enable_leds () { aw2016_write_reg(0x30, 0x0F); }
 
 // disables all leds but leaves chip awake
 static void aw2016_disable_leds () { aw2016_write_reg(0x30, 0x00); }
@@ -337,16 +330,6 @@ static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b) {
     aw2016_set_led(AW_B_CH, b);
 }
 
-// divide a brightness value by 'mult' (rounded), and limit it to 0..255
-// (converts aw2016 units to PWM for a current range, or with mult=1,
-//  just limits a raw PWM value)
-static uint8_t aw2016_scale_pwm (uint16_t value, uint8_t mult) {
-    if (value > AW2016_UNITS_MAX) value = AW2016_UNITS_MAX;
-    value = (value + (mult >> 1)) / mult;  // round to nearest
-    if (value > 255) value = 255;
-    return value;
-}
-
 
 ////////// animations //////////
 
@@ -362,30 +345,34 @@ void aw2016_animation_do (uint8_t pattern, uint8_t color) {
         aw2016_wake();
     }
 
-    uint8_t current, pwm, speed;
+    // peak brightness, relative to the standby brightness
+    // (normal and fast breathing peak at 16/3 and 21 times standby low,
+    //  like the old rows did with the default standby low)
+    uint16_t peak;
+    uint8_t speed;
     switch (pattern) {
         case aux_aw2016_breathing_e:
-            current = cfg.aw2016_level_lo;
-            pwm = 127;
+            peak = aw2016_level_units(cfg.aw2016_level_lo) * 16 / 3;
             speed = 0xa6;
             break;
         case aux_aw2016_breathing_fast_e:
-            current = cfg.aw2016_level_lo;
-            pwm = 255;
+            peak = aw2016_level_units(cfg.aw2016_level_lo) * 21;
             speed = 0x17;
             break;
-        case aux_aw2016_breathing_heavy_e:
-            current = cfg.aw2016_level_hi;
-            pwm = 255;
+        default:  // aux_aw2016_breathing_heavy_e
+            peak = aw2016_level_units(cfg.aw2016_level_hi);
             speed = 0x75;
             break;
         //case aux_aw2016_rainbow_e:
         //    break;
     }
+    if (peak > AW2016_UNITS_MAX) peak = AW2016_UNITS_MAX;
+    uint8_t range = aw2016_pick_range(peak);
+    uint8_t pwm = aw2016_units_to_pwm(peak, range);
 
     // update pattern
     if (pattern != aw2016_animation_running) {
-        aw2016_set_ramp_current(current);
+        aw2016_set_global_current(pgm_read_byte(aw2016_range_current + range));
         aw2016_breathe(color, speed, pwm);
     }
     // update color but not pattern

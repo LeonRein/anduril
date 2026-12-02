@@ -157,18 +157,21 @@ uint8_t calc_smooth_povd_brightness (uint8_t level) {
 }
 
 void draw_smooth_povd (uint8_t level) {
-    rgb_uint_t pwm = get_level_auxrgb(level);
     #ifdef USE_AW2016
-        // POVD brightness comes from the user's configured aw2016 row
-        // (analog dimming, no PWM at full level), and the aux ramp only
-        // fades it in/out, so convert the ramp to plain 0..255 PWM
-        pwm = aw2016_units_to_row_pwm(pwm);
-        RGB_t color = voltage_to_rgb_t(pwm);
-        aw2016_set_auxrgb_pwm_row(color, cfg.aw2016_level_povd);
+        // POVD brightness is the user's configured aux ramp level, and
+        // the fade in/out follows the shape of the aux ramp up to there
+        uint16_t peak = aw2016_level_units(cfg.aw2016_level_povd);
+        uint16_t v = (uint32_t)get_level_auxrgb(level) * peak
+                     / AW2016_UNITS_MAX;
+        // voltage_to_rgb_t() can only mix colors at up to 255
+        RGB_t color = voltage_to_rgb_t(255);
+        color.r = (uint32_t)color.r * v / 255;
+        color.g = (uint32_t)color.g * v / 255;
+        color.b = (uint32_t)color.b * v / 255;
     #else
-        RGB_t color = voltage_to_rgb_t(pwm);
-        set_auxrgb_pwm(color);
+        RGB_t color = voltage_to_rgb_t(get_level_auxrgb(level));
     #endif
+    set_auxrgb_pwm(color);
 }
 
 #endif  // ifdef USE_SMOOTH_POVD

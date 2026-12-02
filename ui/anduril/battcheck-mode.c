@@ -92,7 +92,8 @@ uint8_t battcheck_state(Event event, uint16_t arg) {
     else if (batt_color_mode && (event == EV_click8_hold)) {
         if (0 == (arg & 0b00111111)) {  // every second or so
             // (the next frame of batt color mode shows the new brightness)
-            cfg.aw2016_level_povd = aw2016_next_ramp_row(cfg.aw2016_level_povd, 1);
+            cfg.aw2016_level_povd = aw2016_next_level(cfg.aw2016_level_povd,
+                                                      AW2016_POVD_LEVEL_MIN);
             save_config();
         }
         return EVENT_HANDLED;
