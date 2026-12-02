@@ -76,8 +76,12 @@ Hardware-specific changes:
     brightness, like Lockout Mode.  (0283, 0284, 0453)
 
   - Changed: The aw2016 chip is no longer reset every time the LEDs turn off
-    (which also took 2 ms).  It just goes to standby, so strobes and blinks
+    (which also needed a delay).  It just goes to standby, so strobes and blinks
     on aux channels keep their timing.  (0283, 0284, 0453)
+
+  - Fixed: The aw2016 soft reset (still used when leaving the breathing aux
+    modes) now waits 5 ms before using the chip again, as Awinic's software
+    design guide requires, instead of 2 ms.  (0283, 0284, 0453)
 
   - POVD and Batt Color mode keep their configured brightness on lights with
     a aw2016 chip (the fade-in is very slightly different), and the standby
