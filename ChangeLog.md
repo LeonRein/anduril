@@ -104,7 +104,10 @@ Hardware-specific changes:
     `Batt Color -> 8H`) are now aux ramp levels, with the same steps and
     defaults as before, converted with the measured exponential curve, so
     they look about the same.  The color balance is now the same everywhere
-    (low standby levels used a more red balance before).  `Off -> 8H` in
+    (low standby levels used a more red balance before).  Breathing keeps
+    its rhythm; normal breathing is a little brighter at its peak, because
+    the chip's fade time shrinks with the peak PWM, and the old timing
+    needs at least about 1/5 PWM.  `Off -> 8H` in
     the normal and fast breathing modes now changes standby low, which
     those modes are based on (it changed standby high before).
     (0283, 0284, 0453)

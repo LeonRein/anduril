@@ -25,6 +25,7 @@ static void aw2016_set_global_pwm (uint8_t pwm);
 static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b);
 static uint8_t aw2016_pick_range (uint16_t top);
 static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range);
+static uint8_t aw2016_fade_code (uint16_t ms, uint8_t *pwm);
 static void aw2016_show (RGB16_t color);
 
 
@@ -352,30 +353,40 @@ void aw2016_animation_do (uint8_t pattern, uint8_t color) {
         aw2016_wake();
     }
 
-    // peak brightness, relative to the standby brightness
-    // (normal and fast breathing peak at 16/3 and 21 times standby low,
-    //  like the old rows did with the default standby low)
-    uint16_t peak;
-    uint8_t speed;
+    // peak brightness and timing, like the old fixed rows:
+    // - normal: 1/4 of standby low, at least 16 units; 1.54 s rise/fall,
+    //   1.04 s off
+    // - fast: standby low, at least 62 units; 0.13 s rise/fall, 1.6 s off
+    // - heavy: standby high; 1.6 s rise/fall, 0.77 s off
+    // (the old rows below PWM 255 breathed at a fixed brightness,
+    //  brighter ones at 1/4 or all of the row's brightness)
+    uint16_t lo = aw2016_level_units(cfg.aw2016_level_lo);
+    uint16_t peak, fade_ms;
+    uint8_t off_time;
     switch (pattern) {
         case aux_aw2016_breathing_e:
-            peak = aw2016_level_units(cfg.aw2016_level_lo) * 16 / 3;
-            speed = 0xa6;
+            peak = lo >> 2;
+            if (peak < 16) peak = 16;
+            fade_ms = 1538;
+            off_time = 0x6;
             break;
         case aux_aw2016_breathing_fast_e:
-            peak = aw2016_level_units(cfg.aw2016_level_lo) * 21;
-            speed = 0x17;
+            peak = lo;
+            if (peak < 62) peak = 62;
+            fade_ms = 130;
+            off_time = 0x7;
             break;
         default:  // aux_aw2016_breathing_heavy_e
             peak = aw2016_level_units(cfg.aw2016_level_hi);
-            speed = 0x75;
+            fade_ms = 1600;
+            off_time = 0x5;
             break;
         //case aux_aw2016_rainbow_e:
         //    break;
     }
-    if (peak > AW2016_UNITS_MAX) peak = AW2016_UNITS_MAX;
     uint8_t range = aw2016_pick_range(peak);
     uint8_t pwm = aw2016_units_to_pwm(peak, range);
+    uint8_t speed = (aw2016_fade_code(fade_ms, &pwm) << 4) | off_time;
 
     // update pattern
     if (pattern != aw2016_animation_running) {
@@ -391,6 +402,35 @@ void aw2016_animation_do (uint8_t pattern, uint8_t color) {
 
     aw2016_animation_running = pattern;
     aw2016_animation_color = color;
+}
+
+// rise/fall time settings (T1, T3) in ms, per the datasheet
+PROGMEM const uint16_t aw2016_fade_ms[] = {
+    40, 130, 260, 380, 510, 770, 1040, 1600,
+    2100, 2600, 3100, 4200, 5200, 6200, 7300, 8300,
+};
+
+// Pick the rise/fall time setting for a fade of 'ms' up to PWM '*pwm'.
+// The chip scales rise/fall times by PWM/256, so low peaks fade faster.
+// If even the longest setting is too fast, raise the peak PWM (brighter)
+// just enough to keep the timing.
+static uint8_t aw2016_fade_code (uint16_t ms, uint8_t *pwm) {
+    uint16_t min_pwm = ((uint32_t)ms * 256 + 8299) / 8300;
+    if (min_pwm > 255) min_pwm = 255;
+    if (*pwm < min_pwm) *pwm = min_pwm;
+    // register time which gives 'ms' at this PWM
+    uint16_t want = (uint32_t)ms * 256 / *pwm;
+    uint8_t code;
+    for (code = 0;  code < 15;  code ++) {
+        uint16_t t = pgm_read_word(aw2016_fade_ms + code);
+        if (t >= want) {
+            // pick the closer one of this and the previous setting
+            if (code && ((want - pgm_read_word(aw2016_fade_ms + code - 1))
+                         < (t - want))) code --;
+            break;
+        }
+    }
+    return code;
 }
 
 void aw2016_breathe (uint8_t color, uint8_t speed, uint8_t pwm) {
