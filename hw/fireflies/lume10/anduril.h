@@ -20,9 +20,12 @@
 #define AW2016_ACTIVE_CAL_G   6
 #define AW2016_ACTIVE_CAL_B   3
 // full scale of the 5 / 10 / 15 / 30 mA ranges per color at that balance:
-// red and blue from the measured range ratios, corrected to the new current
-// with the measured light vs current curve; green the same way, but above
-// 8 mA that curve is extrapolated (not measured there)
+// red as measured (CUR 15, as in the measurement); green and blue from the
+// measured range ratios, corrected to the new current with the measured light
+// vs current curve (green above 8 mA: extrapolated, not measured there; this
+// assumes the 30 mA range is exactly 6x the 5 mA one, which these data can't
+// check: if it is a few % low, like the 10 and 15 mA ranges, white is up to
+// about 0.005 Duv greener and green / blue are off by about 3 %)
 #define AW2016_RANGE_UNITS_R  212, 461, 721, AW2016_UNITS_MAX
 #define AW2016_RANGE_UNITS_G  316, 606, 851, AW2016_UNITS_MAX
 #define AW2016_RANGE_UNITS_B  246, 491, 751, AW2016_UNITS_MAX

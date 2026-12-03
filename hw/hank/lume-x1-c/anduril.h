@@ -9,6 +9,23 @@
 
 #define HWDEF_H  hank/lume-x1-c/hwdef.h
 #define USE_AW2016
+// Aux white channel table (see AW2016_WHITE_TABLE in lib/aw2016/aw2016.h) for
+// this light's color balance, the stock 15:4:5: computed from the aux LEDs
+// measured on a Fireflies E12 (Lume10) at that same balance, assuming similar
+// aux LEDs; not measured on a Lume-X1-C, so the colors are approximate.
+// Above 4000 K green is the limit at this balance (instead of red).
+//   CCT (K):  1800, 2000, 2200, 2500, 2700, 3000, 3500, 4000, 5000, 6500
+#define AW2016_WHITE_TABLE \
+    { 1530,  548,    0 }, \
+    { 1530,  664,    0 }, \
+    { 1530,  774,   20 }, \
+    { 1530,  926,   58 }, \
+    { 1530, 1018,   87 }, \
+    { 1530, 1143,  135 }, \
+    { 1530, 1320,  224 }, \
+    { 1530, 1469,  320 }, \
+    { 1374, 1530,  465 }, \
+    { 1211, 1530,  627 }
 #include "hank/anduril.h"
 
 

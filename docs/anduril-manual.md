@@ -586,6 +586,10 @@ In all of these modes, a few actions are available:
 
   - `1C`: Turn off.
   - `2C`: Next strobe / mood mode.
+  - `3C`: Next channel mode, on lights with more than one.  Only the
+          channel modes turned on in the channel menu (`9H`) are used.
+          Each strobe mode remembers its own channel mode; if that one is
+          turned off, the strobe mode uses the ramp's channel mode instead.
   - `1H`: Increase brightness, or strobe faster.  (except lightning)
   - `2H`: Decrease brightness, or strobe slower.  (except lightning)
   - `4C`: Previous strobe / mood mode.
@@ -973,8 +977,9 @@ place:
   - Standby "low" and "high" (and the patterns based on them):
     `Off -> 8H` or `Lockout -> 8H`
   - POVD, Batt Color mode, and RGB aux while on: `Batt Color -> 8H`
-  - Aux channel modes (solid colors, adjustable hue, white): the regular ramp,
-    with its own remembered brightness (separate from the main LEDs)
+  - Aux channel modes (solid colors, adjustable hue, adjustable white): the
+    regular ramp, with its own remembered brightness (separate from the
+    main LEDs)
   - Police strobe: the same brightness as the aux channel modes, which
     `1H` / `2H` in police strobe mode can also change
   - Number blinks on an aux channel: full brightness
@@ -1153,7 +1158,8 @@ so it lights up the channel mode which was saved, even if a different
 channel mode is selected at the moment.
 
 For lights with an aux RGB control chip, the aux RGB channel modes (the
-solid colors and the adjustable hue mode) follow the regular brightness
+solid colors, the adjustable hue mode, and the adjustable white mode) follow
+the regular brightness
 ramp, like any other channel mode.  The light automatically picks the best
 power level for the aux LEDs and adjusts the PWM to match, so the brightness
 changes smoothly across the whole range.  Aux LEDs have no turbo, so on aux
@@ -1174,6 +1180,8 @@ adjustable white mode is off by default; turn it on with `9H` (it is the
   - `3H`: Adjust the color temperature, like tint ramping: warmer or cooler
     (it goes the other way each time), from about 1800 K to about 6500 K,
     and it stops (with a blip) at the ends.  It starts at about 2700 K.
+    The tint ramp style (see above) applies here too, e.g. style 3+ gives
+    a few fixed color temperatures.
   - Brightness follows the ramp, as on the other aux channels.  At each
     color temperature, the ceiling is the brightest mix the aux LEDs can
     make, so warm white is dimmer than cool white (at 1800 K, a bit less
@@ -1186,8 +1194,7 @@ can be calibrated with [anduril-cal](https://github.com/LeonRein/anduril-cal)
 build files.
 
 Candle mode also works on aux channels: in candle mode, `3C` picks the
-channel mode (saved per strobe mode, and any channel mode can be used, even
-if it is turned off in the `9H` menu).  On the adjustable white aux channel
+channel mode (saved per strobe mode).  On the adjustable white aux channel
 at a warm color temperature, this makes an "aux tea light"; `3H` adjusts the
 color temperature there too.
 
@@ -1303,7 +1310,7 @@ This is a table of all button mappings in Anduril, in one place:
 | :---           | :--    | ------: | :-----
 | Strobe (any)   | Full   | `1C`    | Off
 | Strobe (any)   | Full   | `2C`    | Next strobe mode
-| Strobe (any)   | Full   | `3C`    | Next channel mode (saved per strobe mode)
+| Strobe (any)   | Full   | `3C`    | Next enabled channel mode (saved per strobe mode)
 | Strobe (any)   | Full   | `4C`    | Prev strobe mode
 | Strobe (any)   | Full   | `5C`    | Momentary mode (using current strobe)
 | Party strobe   | Full   |`1H`/`2H`| Faster / slower

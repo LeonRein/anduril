@@ -24,11 +24,18 @@ formats:
 
 General:
 
-  - Fixed: Turning off a channel mode in the `9H` channel menu also turned
-    off every channel mode from the 9th one up (the 16-bit mask was cleared
-    with an 8-bit value).  This matters on lights with more than 8 channel
-    modes, like the aux color channels of &hank-lume-x1-c and
-    &fireflies-lume10.
+  - Changed: `3C` in strobe / mood modes only goes through the channel
+    modes which are turned on in the channel menu (`9H`), like `3C` in the
+    ramp.  A strobe mode whose saved channel mode is turned off uses the
+    ramp's channel mode instead (the saved one comes back when it is turned
+    on again).
+
+  - Fixed: The `9H` channel menu got channel modes from the 9th one up
+    wrong (the 16-bit mask was cleared with an 8-bit value): turning off
+    any of the first 8 also turned off all from the 9th up, and turning off
+    one from the 9th up could turn off others instead.  This matters on
+    lights with more than 8 channel modes, like the aux color channels of
+    &hank-lume-x1-c and &fireflies-lume10.
 
   - Changed: Thermal regulation no longer dims aux LED channel modes.  Aux
     LEDs use a few mA at most, so dimming them can't cool the light; it only
@@ -73,6 +80,17 @@ Build / dev tools:
 
 Hardware-specific changes:
 
+  - &fireflies-lume10: New aux LED color balance (analog current per color)
+    of 15:6:3 instead of 15:4:5: red 30 mA, green 12 mA (was 8), blue 6 mA
+    (was 10).  The stock balance made white a bluish purple (about 22000 K);
+    now it is a neutral, slightly cool white (about 7600 K), about 7 %
+    brighter.  So solid blue (and blue in police strobe, standby and
+    breathing) is dimmer than before, and green is brighter.  Measured on a
+    Fireflies E12 with a phone camera (anduril-cal); the same firmware runs
+    on other Fireflies lights with a Lume10 driver (like the E90 and E07X),
+    whose aux LEDs may differ.  The power level ratios are now per color,
+    measured at that balance (`AW2016_RANGE_UNITS_R/G/B`).  (0453)
+
   - Added: Aux white channel mode with adjustable color temperature, on
     lights with a aw2016 chip (&hank-lume-x1-c, &fireflies-lume10).  It
     comes right after the adjustable hue mode, and is off by default, like
@@ -83,7 +101,9 @@ Hardware-specific changes:
     temperature, so warm white is dimmer.  Candle mode on this channel
     (`3C` in candle mode) flickers the aux LEDs, like a tea light.  The
     colors come from a table measured on one light (a Fireflies E12, with
-    anduril-cal); other lights can be calibrated the same way (the color
+    anduril-cal); &hank-lume-x1-c has a table computed from the same
+    measurement for its own color balance (approximate, as its aux LEDs were
+    not measured).  Other lights can be calibrated the same way (the color
     balance part of the anduril-cal aux run) and set their own table
     (`AW2016_WHITE_TABLE`).  (0283, 0284, 0453)
 
@@ -163,7 +183,9 @@ Hardware-specific changes:
     the light output of one Fireflies E12 with a Lume10 driver, measured on
     the green aux LED and used for all three colors.  They include the LED's
     efficiency at each current, so other lights may differ a little.  A hwdef
-    can override them (`AW2016_RANGE_UNITS`).  (0283, 0284, 0453)
+    can override them (`AW2016_RANGE_UNITS`, or per color
+    `AW2016_RANGE_UNITS_R/G/B`, which &fireflies-lume10 uses).
+    (0283, 0284, 0453)
 
   - Fixed: On lights with an AVR32DD20 MCU, the first setting saved after
     inserting the battery could be lost (avr-libc's EEPROM routine starts
