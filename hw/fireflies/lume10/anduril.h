@@ -139,6 +139,9 @@
 
 // smoother candle mode with bigger oscillations
 #define CANDLE_AMPLITUDE 30  // default 25
+// candle dips stay out of levels 1-5 (power path 1): much steeper steps than
+// the rest of the ramp, so dips there would look like jumps
+#define CANDLE_DIP_FLOOR  LED_PATH2_PIN_LEVEL_MIN
 
 // avr32dd20 has enough space to smooth out voltage readings
 #define USE_VOLTAGE_LOWPASS

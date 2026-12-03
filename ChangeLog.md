@@ -24,6 +24,20 @@ formats:
 
 General:
 
+  - Changed: Candle mode flickers by about the same fraction of its light
+    at every brightness.  Before, it added a fixed number of ramp levels,
+    which is a much bigger change at the bottom of the ramp than at the
+    top, so the flicker got weaker the brighter it was, and on aux channels
+    (with their flatter ramp) it barely flickered.  The brightness setting
+    is now the top of the flicker (it dims from there).  On aux channels it
+    goes up to the ramp ceiling, which is full aux brightness; on the main
+    LEDs, the default and the brightest setting are about as bright on
+    average as before.  The flicker depth uses a model of the ramp shape,
+    fitted to the &fireflies-lume10 ramps (other lights' ramps are similar).
+    The depth now grows much faster with `CANDLE_AMPLITUDE`, so values
+    above 30 are treated as 30.  The &sofirn-blf-lt1 (no room left) keeps
+    the old flicker (`USE_CANDLE_RELATIVE_FLICKER`).
+
   - Changed: `3C` in strobe / mood modes only goes through the channel
     modes which are turned on in the channel menu (`9H`), like `3C` in the
     ramp.  A strobe mode whose saved channel mode is turned off uses the

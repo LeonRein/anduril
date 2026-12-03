@@ -589,7 +589,8 @@ In all of these modes, a few actions are available:
   - `3C`: Next channel mode, on lights with more than one.  Only the
           channel modes turned on in the channel menu (`9H`) are used.
           Each strobe mode remembers its own channel mode; if that one is
-          turned off, the strobe mode uses the ramp's channel mode instead.
+          turned off, the strobe mode uses the ramp's channel mode instead
+          (or, if that is off too, the next one which is on).
   - `1H`: Increase brightness, or strobe faster.  (except lightning)
   - `2H`: Decrease brightness, or strobe slower.  (except lightning)
   - `4C`: Previous strobe / mood mode.
@@ -608,7 +609,12 @@ In more detail, here is what each mode does:
     If a timer is set, it will run until the timer expires, then get
     dimmer for one minute, then sputter and turn itself off.  Without a
     timer, candle mode runs until the user turns it off.  Brightness is
-    configurable.
+    configurable: it sets how bright the flame is at its brightest, and the
+    flicker dims it from there, by about the same fraction at every
+    brightness (less at the very bottom; and on aux channels too, whose
+    ramp has a different shape).  On aux channels, it goes up to full aux
+    brightness.  (On a few lights with very little memory, the flicker adds
+    brightness above the setting instead, and is weaker when brighter.)
 
   - Bike flasher
 

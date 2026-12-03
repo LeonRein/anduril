@@ -9,9 +9,62 @@
 #include "anduril/sunset-timer.h"
 #endif
 
+#ifdef USE_CANDLE_RELATIVE_FLICKER
+// The flicker dims the light by the same fraction at every brightness.
+// (Without this, it adds a fixed number of ramp levels; but a level is a much
+// bigger step at the bottom of the ramp than at the top, so it flickers
+// strongly when dim and hardly at all when bright, and aux LEDs, with their
+// flatter ramp, barely flicker.)
+// A ramp is modeled as light ~ (level + c)^p.  Each unit of "add" (0 to about
+// CANDLE_AMP) dims the light by the same factor, exp(-k), with k the size of
+// one ramp level at level 24 of the main LED ramp (so the flicker there looks
+// about as before).  On that model, that is (level + c) times exp(-k / p) per
+// unit: the "dip step" (of 256), applied add times.
+
+// the brightest setting: the ramp ceiling on aux channels (full aux
+// brightness), else about as bright on average as the old flicker's top
+static uint8_t candle_max() {
+    #ifdef USE_AUXRGB_RAMPED_CHANNELS
+    if (channel_is_aux(channel_mode)) return ramp_get_ceil();
+    #endif
+    return CANDLE_MAX_LEVEL;
+}
+
+// top: brightness setting (the top of the flicker), add: how far to dip
+static inline uint8_t candle_level(uint8_t top, uint8_t add) {
+    uint8_t c = CANDLE_RAMP_C;
+    uint8_t m = CANDLE_DIP_STEP;
+    uint8_t low = CANDLE_DIP_FLOOR;
+    #ifdef USE_AUXRGB_RAMPED_CHANNELS
+    if (channel_is_aux(channel_mode)) {
+        // aux: a flatter ramp
+        c = CANDLE_AUX_RAMP_C;
+        m = CANDLE_AUX_DIP_STEP;
+        low = 1;
+    }
+    #endif
+    // (the setting is shared by all channels, so it may be above this one's)
+    uint8_t max = candle_max();
+    if (top > max) top = max;
+    if (low > top) low = top;
+    // 8-bit fraction (256 = 1), rounded, so all the math fits in 16 bits
+    // (unsigned: up to 256 * 251 and 165 * 256); within about 3 % of exp()
+    uint16_t g = 256;
+    while (add--) g = (g * m + 128) >> 8;
+    int16_t level = (int16_t)(((uint16_t)(top + c) * g + 128) >> 8) - c;
+    if (level < low) level = low;
+    return level;
+}
+#endif
+
 uint8_t candle_mode_state(Event event, uint16_t arg) {
     static int8_t ramp_direction = 1;
-    #define MAX_CANDLE_LEVEL (MAX_LEVEL-CANDLE_AMPLITUDE-15)
+    #ifdef USE_CANDLE_RELATIVE_FLICKER
+    // the brightness setting is the top of the flicker (it dims from there)
+    #define MAX_CANDLE_LEVEL candle_max()
+    #else
+    #define MAX_CANDLE_LEVEL (MAX_LEVEL-CANDLE_AMP-15)
+    #endif
     static uint8_t candle_wave1 = 0;
     static uint8_t candle_wave2 = 0;
     static uint8_t candle_wave3 = 0;
@@ -20,10 +73,10 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     #define CANDLE_WAVE1_MAXDEPTH 30
     #define CANDLE_WAVE2_MAXDEPTH 45
     #define CANDLE_WAVE3_MAXDEPTH 25
-    static const uint8_t candle_wave1_depth = CANDLE_WAVE1_MAXDEPTH * CANDLE_AMPLITUDE / 100;
-    static uint8_t candle_wave2_depth       = CANDLE_WAVE2_MAXDEPTH * CANDLE_AMPLITUDE / 100;
-    static uint8_t candle_wave3_depth       = CANDLE_WAVE3_MAXDEPTH * CANDLE_AMPLITUDE / 100;
-    static uint8_t candle_mode_brightness = 24;
+    static const uint8_t candle_wave1_depth = CANDLE_WAVE1_MAXDEPTH * CANDLE_AMP / 100;
+    static uint8_t candle_wave2_depth       = CANDLE_WAVE2_MAXDEPTH * CANDLE_AMP / 100;
+    static uint8_t candle_wave3_depth       = CANDLE_WAVE3_MAXDEPTH * CANDLE_AMP / 100;
+    static uint8_t candle_mode_brightness = CANDLE_DEFAULT_LEVEL;
 
     #ifdef USE_SUNSET_TIMER
     // let the candle "burn out" and shut itself off
@@ -55,15 +108,20 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     #endif  // ifdef USE_SUNSET_TIMER
     // hold: change brightness (brighter)
     else if (event == EV_click1_hold) {
+        uint8_t max = MAX_CANDLE_LEVEL;
+        #ifdef USE_CANDLE_RELATIVE_FLICKER
+        // (another channel may have left it higher than this one allows)
+        if (candle_mode_brightness > max) candle_mode_brightness = max;
+        #endif
         // ramp away from extremes
         if (! arg) {
-            if (candle_mode_brightness >= MAX_CANDLE_LEVEL) { ramp_direction = -1; }
+            if (candle_mode_brightness >= max) { ramp_direction = -1; }
             else if (candle_mode_brightness <= 1) { ramp_direction = 1; }
         }
         // change brightness, but not too far
         candle_mode_brightness += ramp_direction;
         if (candle_mode_brightness < 1) candle_mode_brightness = 1;
-        else if (candle_mode_brightness > MAX_CANDLE_LEVEL) candle_mode_brightness = MAX_CANDLE_LEVEL;
+        else if (candle_mode_brightness > max) candle_mode_brightness = max;
         return EVENT_HANDLED;
     }
     // reverse ramp direction on hold release
@@ -74,6 +132,11 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     // click, hold: change brightness (dimmer)
     else if (event == EV_click2_hold) {
         ramp_direction = 1;
+        #ifdef USE_CANDLE_RELATIVE_FLICKER
+        // (another channel may have left it higher than this one allows)
+        uint8_t max = MAX_CANDLE_LEVEL;
+        if (candle_mode_brightness > max) candle_mode_brightness = max;
+        #endif
         if (candle_mode_brightness > 1)
             candle_mode_brightness --;
         return EVENT_HANDLED;
@@ -88,7 +151,11 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
         add = ((triangle_wave(candle_wave1) * candle_wave1_depth) >> 8)
             + ((triangle_wave(candle_wave2) * candle_wave2_depth) >> 8)
             + ((triangle_wave(candle_wave3) * candle_wave3_depth) >> 8);
+        #ifdef USE_CANDLE_RELATIVE_FLICKER
+        uint16_t brightness = candle_level(candle_mode_brightness, add);
+        #else
         uint16_t brightness = candle_mode_brightness + add;
+        #endif
 
         // self-timer dims the light during the final minute
         #ifdef USE_SUNSET_TIMER
@@ -117,8 +184,8 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
         // random sawtooth retrigger
         if (pseudo_rand() == 0) {
             // random amplitude
-            //candle_wave2_depth = 2 + (pseudo_rand() % ((CANDLE_WAVE2_MAXDEPTH * CANDLE_AMPLITUDE / 100) - 2));
-            candle_wave2_depth = pseudo_rand() % (CANDLE_WAVE2_MAXDEPTH * CANDLE_AMPLITUDE / 100);
+            //candle_wave2_depth = 2 + (pseudo_rand() % ((CANDLE_WAVE2_MAXDEPTH * CANDLE_AMP / 100) - 2));
+            candle_wave2_depth = pseudo_rand() % (CANDLE_WAVE2_MAXDEPTH * CANDLE_AMP / 100);
             //candle_wave3_depth = 5;
             candle_wave2 = 0;
         }
@@ -127,8 +194,8 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
             candle_wave3_depth --;
         if ((pseudo_rand() & 0b01111111) == 0)
             // random amplitude
-            //candle_wave3_depth = 2 + (pseudo_rand() % ((CANDLE_WAVE3_MAXDEPTH * CANDLE_AMPLITUDE / 100) - 2));
-            candle_wave3_depth = pseudo_rand() % (CANDLE_WAVE3_MAXDEPTH * CANDLE_AMPLITUDE / 100);
+            //candle_wave3_depth = 2 + (pseudo_rand() % ((CANDLE_WAVE3_MAXDEPTH * CANDLE_AMP / 100) - 2));
+            candle_wave3_depth = pseudo_rand() % (CANDLE_WAVE3_MAXDEPTH * CANDLE_AMP / 100);
         return EVENT_HANDLED;
     }
     return EVENT_NOT_HANDLED;

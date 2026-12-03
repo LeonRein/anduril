@@ -163,6 +163,10 @@
 #define USE_TACTICAL_STROBE_MODE
 #define USE_LIGHTNING_MODE
 #define USE_CANDLE_MODE
+// candle flicker: the same depth (as a fraction of the light) at every
+// brightness and on aux channels, instead of a fixed number of ramp levels
+// (costs about 50 to 120 bytes)
+#define USE_CANDLE_RELATIVE_FLICKER
 
 // boring strobes nobody really likes, but sometimes flashlight companies want
 // (these replace the fun strobe group,

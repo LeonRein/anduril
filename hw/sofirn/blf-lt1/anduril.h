@@ -90,6 +90,7 @@
 // too big, turn off extra features
 //#undef USE_STEPPED_TINT_RAMPING
 #undef USE_MOMENTARY_MODE
+#undef USE_CANDLE_RELATIVE_FLICKER  // too big for 8 KiB
 #undef USE_TACTICAL_MODE
 #undef USE_SOS_MODE
 //#undef USE_SIMPLE_UI
