@@ -25,7 +25,7 @@
 // - Passive (aw2016_set_auxrgb_power): off / low / high per color, at the
 //   user's standby "low" and "high" brightness.
 // - Animations (aw2016_animation_do): breathing patterns run by the chip,
-//   relative to the standby brightness.
+//   at the standby brightness (see aw2016_pattern_peak()).
 // - Active (aw2016_set_auxrgb_pwm): any color and brightness.  Used by aux
 //   channel modes (which follow the ramp) and POVD / batt color mode.
 // The user's brightness settings (standby low / high, POVD) are levels of
@@ -55,7 +55,8 @@ typedef enum {
 
 // Full scale (PWM 255) of each current range (5, 10, 15, 30 mA), in units.
 // The ranges are not exactly 1:2:3:6.  These are measured on a Fireflies E12
-// (Lume10, aw2016) with a phone camera, relative to 30 mA:
+// (Lume10, aw2016) with a phone camera, on the green LED (used for all three
+// colors), relative to 30 mA:
 //   5 mA 0.1866, 10 mA 0.3695, 15 mA 0.5391  (1/6, 1/3, 1/2 nominal)
 // (calibration firmware, method, and data: github.com/LeonRein/anduril-cal)
 #ifndef AW2016_RANGE_UNITS
@@ -103,22 +104,12 @@ typedef enum {
 #define AW2016_ACTIVE_CAL_B   5
 #endif
 
-//typedef enum {
-//    AW2016_MODE_PASSIVE,
-//    AW2016_MODE_ACTIVE,
-//    AW2016_MODE_POVD,
-//    AW2016_MODE_ANIM,
-//} aw2016_mode_t;
-
-
 ////////// globals //////////
 
 uint8_t aw2016_is_awake = 0;
 uint8_t aw2016_is_pwm_mode = 0;
 uint8_t aw2016_animation_running = 0;
 uint8_t aw2016_animation_color = 0;
-// allow sleep by default, set to 1 if fast response required from driver
-uint8_t aw2016_do_not_sleep = 0;
 // how active PWM mode is configured (see AW2016_RANGE_* above)
 uint8_t aw2016_active_range = AW2016_RANGE_NONE;
 
@@ -137,13 +128,19 @@ uint16_t aw2016_level_units (uint8_t level);
 // skipping steps below 'lowest', and wrapping around after the last one
 uint8_t aw2016_next_level (uint8_t level, uint8_t lowest);
 
-// start or continue an animation
-void aw2016_animation_do (uint8_t pattern, uint8_t color);
+// which brightness setting (standby low or high) an aux pattern
+// (aux_modes_t) shows; for blink patterns, the one of the brightest frame
+uint8_t *aw2016_pattern_setting (uint8_t pattern);
+// peak brightness an aux pattern shows, in aw2016 units
+uint16_t aw2016_pattern_peak (uint8_t pattern);
+// `8H`: change the brightness setting 'pattern' shows to the next step which
+// looks different in that pattern, and preview the new peak with white aux
+// (the caller saves the config)
+void aw2016_pattern_level_step (uint8_t pattern);
 
-// pre-built effects
-void aw2016_breathe (uint8_t color, uint8_t speed, uint8_t pwm);
-void aw2016_rainbow_rgb ();
-void aw2016_rainbow_blend ();
+// start or continue a breathing animation (aux_aw2016_breathing_*_e)
+// color: 0b00BBGGRR, any bit of a color turns it on
+void aw2016_animation_do (uint8_t pattern, uint8_t color);
 
 
 ////////// common auxrgb API stuff //////////

@@ -23,10 +23,15 @@ static void aw2016_set_global_current (aw2016_current_t cur);
 static void aw2016_set_rgb_calibration (uint8_t r, uint8_t g, uint8_t b);
 static void aw2016_set_global_pwm (uint8_t pwm);
 static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b);
+static void aw2016_set_color_pwm (uint8_t color, uint8_t pwm);
 static uint8_t aw2016_pick_range (uint16_t top);
 static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range);
 static uint8_t aw2016_fade_code (uint16_t ms, uint8_t *pwm);
+static void aw2016_start ();
+static void aw2016_stop ();
 static void aw2016_show (RGB16_t color);
+static void aw2016_show_passive (RGB16_t color);
+static void aw2016_breathe (uint8_t color, uint8_t speed, uint8_t pwm);
 
 
 ////////// const data //////////
@@ -111,34 +116,6 @@ uint8_t aw2016_next_level (uint8_t level, uint8_t lowest) {
 // set a color and brightness in "passive" auxrgb mode
 // power: 0b00BBGGRR
 void aw2016_set_auxrgb_power (uint8_t power) {
-    if (aw2016_animation_running) {
-        aw2016_init();
-    }
-
-    // passive mode uses the chip the same way as active PWM mode,
-    // so switching needs no reconfiguration
-    aw2016_is_pwm_mode = 0;
-
-    // add handling for sleep and wake if power = 0x00
-    if (! power) {
-        if (aw2016_is_awake) {
-            // driver is awake but power is now 0; set power to 0; go to sleep
-            // but don't sleep when in some modes like red/blue strobe for fast response
-            aw2016_set_global_pwm(0);
-            if (! aw2016_do_not_sleep) {
-                aw2016_disable_leds();
-                aw2016_sleep();
-            }
-        }
-        return;
-    }
-
-    if (! aw2016_is_awake) {
-        aw2016_wake();
-        aw2016_set_global_pwm(0);  // ensure no rgb blip before turning on
-        aw2016_enable_leds();
-    }
-
     // off / low / high per color, at the user's standby brightness
     // (passive mode is for off/low/high output like standby aux;
     //  aux channels and POVD use active PWM mode instead)
@@ -149,18 +126,11 @@ void aw2016_set_auxrgb_power (uint8_t power) {
     color.r = units[(power     ) & 0x03];
     color.g = units[(power >> 2) & 0x03];
     color.b = units[(power >> 4) & 0x03];
-    aw2016_show(color);
+    aw2016_show_passive(color);
 }
 
 void aw2016_enable_auxrgb_pwm () {
-    if (aw2016_animation_running) {
-        aw2016_init();
-    }
-    if (! aw2016_is_awake) {
-        aw2016_wake();
-        aw2016_set_global_pwm(0);  // ensure no rgb blip before turning on
-        aw2016_enable_leds();
-    }
+    aw2016_start();
     // the current range gets set by aw2016_set_auxrgb_pwm()
     aw2016_is_pwm_mode = 1;
 }
@@ -171,9 +141,7 @@ void aw2016_enable_auxrgb_pwm () {
 //  keeps the register values and only allows writing RSTR and GCR1)
 void aw2016_disable_auxrgb_pwm () {
     if (! aw2016_is_pwm_mode) return;  // nothing to do
-    aw2016_set_global_pwm(0);
-    aw2016_disable_leds();
-    aw2016_sleep();  // also clears aw2016_is_pwm_mode
+    aw2016_stop();  // also clears aw2016_is_pwm_mode
 }
 
 void aw2016_set_auxrgb_pwm (RGB16_t color) {
@@ -206,6 +174,37 @@ static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range) {
     uint16_t full = pgm_read_word(aw2016_range_units + range);
     if (value > full) value = full;
     return ((uint32_t)value * 255 + (full >> 1)) / full;
+}
+
+// end any animation, and wake the chip with its LEDs enabled but dark
+static void aw2016_start () {
+    if (aw2016_animation_running) aw2016_init();
+    if (! aw2016_is_awake) {
+        aw2016_wake();
+        aw2016_set_global_pwm(0);  // ensure no rgb blip before turning on
+        aw2016_enable_leds();
+    }
+}
+
+// LEDs off, chip goes to standby
+static void aw2016_stop () {
+    aw2016_set_global_pwm(0);
+    aw2016_disable_leds();
+    aw2016_sleep();
+}
+
+// show a color, in aw2016 units, in "passive" mode
+// (passive mode uses the chip the same way as active PWM mode,
+//  so switching needs no reconfiguration)
+static void aw2016_show_passive (RGB16_t color) {
+    if (aw2016_animation_running) aw2016_init();
+    aw2016_is_pwm_mode = 0;
+    if (! (color.r | color.g | color.b)) {  // off: go to standby
+        if (aw2016_is_awake) aw2016_stop();
+        return;
+    }
+    aw2016_start();
+    aw2016_show(color);
 }
 
 // show a color, in aw2016 units, on an awake chip with LEDs enabled
@@ -338,10 +337,98 @@ static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b) {
     aw2016_set_led(AW_B_CH, b);
 }
 
+// sets the colors in 'color' (0b00BBGGRR, any bit of a color) to 'pwm',
+// and the others to 0
+static void aw2016_set_color_pwm (uint8_t color, uint8_t pwm) {
+    aw2016_set_rgb_pwm((color & 0b000011) ? pwm : 0,
+                       (color & 0b001100) ? pwm : 0,
+                       (color & 0b110000) ? pwm : 0);
+}
+
 
 ////////// animations //////////
 
-// start or continue an animation
+#define aw2016_pattern_is_breathing(p)  (((p) >= aux_aw2016_breathing_e) \
+                                         && ((p) <= aux_aw2016_breathing_heavy_e))
+
+uint8_t *aw2016_pattern_setting (uint8_t pattern) {
+    if ((pattern == aux_high_e)
+        || (pattern == aux_aw2016_breathing_heavy_e)
+        #ifdef TICK_DURING_STANDBY
+        || (pattern == aux_blinking_e)  // its bright frames are "high"
+        #endif
+       ) return &cfg.aw2016_level_hi;
+    // low, normal and fast breathing, and the other blink patterns
+    // (whose frames are all "low")
+    return &cfg.aw2016_level_lo;
+}
+
+// how a breathing pattern runs on the chip
+typedef struct {
+    uint8_t range;  // current range (index into aw2016_range_current[])
+    uint8_t pwm;    // peak PWM
+    uint8_t speed;  // rise/fall time (high nibble) and off time (low nibble)
+} aw2016_breathing_t;
+
+// Set up a breathing pattern from the user's brightness setting, and return
+// its peak brightness in aw2016 units.  The patterns keep the rhythm of the
+// old fixed rows:
+// - normal: 1/4 of standby low; 1.54 s rise/fall, 1.04 s off
+// - fast: standby low, at least 62 units; 0.13 s rise/fall, 1.6 s off
+// - heavy: standby high; 1.6 s rise/fall, 0.77 s off
+// The chip shortens rise/fall times at low peak PWM, so dim settings breathe
+// at the dimmest peak which still has the full rise/fall time (about 54
+// units for normal and heavy breathing).
+static uint16_t aw2016_breathing_setup (uint8_t pattern, aw2016_breathing_t *b) {
+    uint16_t peak = aw2016_level_units(*aw2016_pattern_setting(pattern));
+    uint16_t fade_ms;
+    uint8_t off_time;
+    switch (pattern) {
+        case aux_aw2016_breathing_e:
+            peak >>= 2;
+            fade_ms = 1538;
+            off_time = 0x6;
+            break;
+        case aux_aw2016_breathing_fast_e:
+            if (peak < 62) peak = 62;
+            fade_ms = 130;
+            off_time = 0x7;
+            break;
+        default:  // aux_aw2016_breathing_heavy_e
+            fade_ms = 1600;
+            off_time = 0x5;
+            break;
+    }
+    b->range = aw2016_pick_range(peak);
+    b->pwm = aw2016_units_to_pwm(peak, b->range);
+    b->speed = (aw2016_fade_code(fade_ms, &b->pwm) << 4) | off_time;
+    // the peak actually shown (aw2016_fade_code() may have raised the PWM)
+    uint16_t full = pgm_read_word(aw2016_range_units + b->range);
+    return ((uint32_t)b->pwm * full + 127) / 255;
+}
+
+uint16_t aw2016_pattern_peak (uint8_t pattern) {
+    if (aw2016_pattern_is_breathing(pattern)) {
+        aw2016_breathing_t b;
+        return aw2016_breathing_setup(pattern, &b);
+    }
+    return aw2016_level_units(*aw2016_pattern_setting(pattern));
+}
+
+void aw2016_pattern_level_step (uint8_t pattern) {
+    uint8_t *setting = aw2016_pattern_setting(pattern);
+    uint16_t before = aw2016_pattern_peak(pattern);
+    uint16_t peak = before;
+    // (dim steps can look the same in a breathing pattern, so skip those)
+    for (uint8_t i = 0;  (peak == before) && (i < sizeof(aw2016_config_levels));  i ++) {
+        *setting = aw2016_next_level(*setting, 0);
+        peak = aw2016_pattern_peak(pattern);
+    }
+    // preview: steady white at the pattern's peak brightness
+    RGB16_t white = { peak, peak, peak };
+    aw2016_show_passive(white);
+}
+
 void aw2016_animation_do (uint8_t pattern, uint8_t color) {
     // don't interrupt if animation is already correct
     if ((pattern == aw2016_animation_running)
@@ -353,51 +440,17 @@ void aw2016_animation_do (uint8_t pattern, uint8_t color) {
         aw2016_wake();
     }
 
-    // peak brightness and timing, like the old fixed rows:
-    // - normal: 1/4 of standby low, at least 16 units; 1.54 s rise/fall,
-    //   1.04 s off
-    // - fast: standby low, at least 62 units; 0.13 s rise/fall, 1.6 s off
-    // - heavy: standby high; 1.6 s rise/fall, 0.77 s off
-    // (the old rows below PWM 255 breathed at a fixed brightness,
-    //  brighter ones at 1/4 or all of the row's brightness)
-    uint16_t lo = aw2016_level_units(cfg.aw2016_level_lo);
-    uint16_t peak, fade_ms;
-    uint8_t off_time;
-    switch (pattern) {
-        case aux_aw2016_breathing_e:
-            peak = lo >> 2;
-            if (peak < 16) peak = 16;
-            fade_ms = 1538;
-            off_time = 0x6;
-            break;
-        case aux_aw2016_breathing_fast_e:
-            peak = lo;
-            if (peak < 62) peak = 62;
-            fade_ms = 130;
-            off_time = 0x7;
-            break;
-        default:  // aux_aw2016_breathing_heavy_e
-            peak = aw2016_level_units(cfg.aw2016_level_hi);
-            fade_ms = 1600;
-            off_time = 0x5;
-            break;
-        //case aux_aw2016_rainbow_e:
-        //    break;
-    }
-    uint8_t range = aw2016_pick_range(peak);
-    uint8_t pwm = aw2016_units_to_pwm(peak, range);
-    uint8_t speed = (aw2016_fade_code(fade_ms, &pwm) << 4) | off_time;
+    aw2016_breathing_t b;
+    aw2016_breathing_setup(pattern, &b);
 
     // update pattern
     if (pattern != aw2016_animation_running) {
-        aw2016_set_global_current(pgm_read_byte(aw2016_range_current + range));
-        aw2016_breathe(color, speed, pwm);
+        aw2016_set_global_current(pgm_read_byte(aw2016_range_current + b.range));
+        aw2016_breathe(color, b.speed, b.pwm);
     }
     // update color but not pattern
     else {
-        aw2016_set_led(AW_R_CH, (color & 0b000011) ? pwm : 0);
-        aw2016_set_led(AW_G_CH, (color & 0b001100) ? pwm : 0);
-        aw2016_set_led(AW_B_CH, (color & 0b110000) ? pwm : 0);
+        aw2016_set_color_pwm(color, b.pwm);
     }
 
     aw2016_animation_running = pattern;
@@ -433,101 +486,29 @@ static uint8_t aw2016_fade_code (uint16_t ms, uint8_t *pwm) {
     return code;
 }
 
-void aw2016_breathe (uint8_t color, uint8_t speed, uint8_t pwm) {
+// start the chip's breathing pattern, on the colors in 'color'
+static void aw2016_breathe (uint8_t color, uint8_t speed, uint8_t pwm) {
     // animations must be off during setup
     aw2016_set_animation_mode(false);
 
     // enable/disable color channels to breathe in correct color
-    aw2016_set_led(AW_R_CH, (color & 0b000011) ? pwm : 0);
-    aw2016_set_led(AW_G_CH, (color & 0b001100) ? pwm : 0);
-    aw2016_set_led(AW_B_CH, (color & 0b110000) ? pwm : 0);
+    aw2016_set_color_pwm(color, pwm);
 
     // rise = speed & 0xf0, hold up = 0
     uint8_t t1t2 = speed & 0b11110000;
     // fall = speed & 0xf0, hold down = speed & 0x0f
     uint8_t t3t4 = speed;
 
-    // set T1/T2
-    aw2016_write_reg(0x37 + (AW_R_CH * 3), t1t2);
-    aw2016_write_reg(0x37 + (AW_G_CH * 3), t1t2);
-    aw2016_write_reg(0x37 + (AW_B_CH * 3), t1t2);
-
-    // set T3/T4
-    aw2016_write_reg(0x38 + (AW_R_CH * 3), t3t4);
-    aw2016_write_reg(0x38 + (AW_G_CH * 3), t3t4);
-    aw2016_write_reg(0x38 + (AW_B_CH * 3), t3t4);
-
-    // set T0/Repeat
-    aw2016_write_reg(0x39 + (AW_R_CH * 3), 0x00);
-    aw2016_write_reg(0x39 + (AW_G_CH * 3), 0x00);
-    aw2016_write_reg(0x39 + (AW_B_CH * 3), 0x00);
+    // set T1/T2, T3/T4, T0/Repeat
+    for (uint8_t i = 0;  i < 3;  i ++) {
+        aw2016_write_reg(0x37 + (i * 3), t1t2);
+        aw2016_write_reg(0x38 + (i * 3), t3t4);
+        aw2016_write_reg(0x39 + (i * 3), 0x00);
+    }
 
     // start the animation
     aw2016_set_animation_mode(true);
     aw2016_enable_leds();
-
-    aw2016_animation_running = 1;
-}
-
-// rainbow fade but pauses at r, g, and b
-void aw2016_rainbow_rgb () {
-    // animations must be off during setup
-    aw2016_set_animation_mode(false);
-
-    // only "255" works; anything else makes the chip glitch
-    aw2016_set_global_pwm(255);
-
-    // set T1/T2
-    aw2016_write_reg(0x37 + (AW_R_CH * 3), 0x66);
-    aw2016_write_reg(0x37 + (AW_G_CH * 3), 0x66);
-    aw2016_write_reg(0x37 + (AW_B_CH * 3), 0x66);
-
-    // set T3/T4
-    aw2016_write_reg(0x38 + (AW_R_CH * 3), 0x6A);
-    aw2016_write_reg(0x38 + (AW_G_CH * 3), 0x6A);
-    aw2016_write_reg(0x38 + (AW_B_CH * 3), 0x6A);
-
-    // set T0/Repeat
-    aw2016_write_reg(0x39 + (AW_R_CH * 3), 0x00);
-    aw2016_write_reg(0x39 + (AW_G_CH * 3), 0x80);
-    aw2016_write_reg(0x39 + (AW_B_CH * 3), 0xB0);
-
-    // start the animation
-    aw2016_set_animation_mode(true);
-    aw2016_enable_leds();
-
-    aw2016_animation_running = 1;
-}
-
-// smooth rainbow fade
-// use analog control to adjust brightness
-void aw2016_rainbow_blend () {
-    // animations must be off during setup
-    aw2016_set_animation_mode(false);
-
-    // only "255" works; anything else makes the chip glitch
-    aw2016_set_global_pwm(255);
-
-    // set T1/T2
-    aw2016_write_reg(0x37 + (AW_R_CH * 3), 0x80);
-    aw2016_write_reg(0x37 + (AW_G_CH * 3), 0x80);
-    aw2016_write_reg(0x37 + (AW_B_CH * 3), 0x80);
-
-    // set T3/T4
-    aw2016_write_reg(0x38 + (AW_R_CH * 3), 0x88);
-    aw2016_write_reg(0x38 + (AW_G_CH * 3), 0x88);
-    aw2016_write_reg(0x38 + (AW_B_CH * 3), 0x88);
-
-    // set T0/Repeat
-    aw2016_write_reg(0x39 + (AW_R_CH * 3), 0x00);
-    aw2016_write_reg(0x39 + (AW_G_CH * 3), 0x80);
-    aw2016_write_reg(0x39 + (AW_B_CH * 3), 0xB0);
-
-    // start the animation
-    aw2016_set_animation_mode(true);
-    aw2016_enable_leds();
-
-    aw2016_animation_running = 1;
 }
 
 

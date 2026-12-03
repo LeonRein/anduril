@@ -368,22 +368,9 @@ uint8_t off_state(Event event, uint16_t arg) {
     // 8H: change aux RGB brightness
     else if (event == EV_click8_hold) {
         if (0 == (arg & 0b00111111)) {  // every second or so
-            // check if aux is currently low or high,
-            // and rotate the appropriate config setting
+            // step the brightness the standby pattern uses (low or high)
             // through the aux ramp levels in AW2016_CONFIG_LEVELS
-            uint8_t mode = cfg.auxrgb_off_mode >> 4;  // off/low/high/blinking
-            // (normal and fast breathing are based on standby low)
-            uint8_t hi = ((mode > aux_low_e)
-                          && (mode != aux_aw2016_breathing_e)
-                          && (mode != aux_aw2016_breathing_fast_e)) ? 1 : 0;
-            uint8_t aux_level = hi
-                    ? cfg.aw2016_level_hi
-                    : cfg.aw2016_level_lo;
-            aux_level = aw2016_next_level(aux_level, 0);
-            if (hi) cfg.aw2016_level_hi = aux_level;
-            else cfg.aw2016_level_lo = aux_level;
-            // preview with white aux
-            aw2016_set_auxrgb_power(0b010101 << hi);
+            aw2016_pattern_level_step(cfg.auxrgb_off_mode >> 4);
             save_config();
         }
         return EVENT_HANDLED;

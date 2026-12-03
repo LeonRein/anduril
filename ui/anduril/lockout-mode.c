@@ -230,6 +230,18 @@ uint8_t lockout_state(Event event, uint16_t arg) {
     }
     #endif  // if extended simple UI
 
+    #ifdef USE_AW2016
+    // 8H: change the aux brightness the lockout pattern uses
+    // (standby low or high, shared with off mode)
+    else if (event == EV_click8_hold) {
+        if (0 == (arg & 0b00111111)) {  // every second or so
+            aw2016_pattern_level_step(cfg.auxrgb_lockout_mode >> 4);
+            save_config();
+        }
+        return EVENT_HANDLED;
+    }
+    #endif
+
     #ifdef USE_AUTOLOCK
     // 10H: configure the autolock option
     else if (event == EV_click10_hold) {

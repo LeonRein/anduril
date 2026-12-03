@@ -324,6 +324,16 @@ uint8_t steady_state(Event event, uint16_t arg) {
     }
 
     #ifdef USE_THERMAL_REGULATION
+    #ifdef USE_CHANNEL_FLAGS
+    // aux LEDs use a few mA at most, so dimming them can't cool the light
+    // (it would only dim them while the light is still hot from the main LEDs)
+    else if (channel_is_aux(channel_mode)
+             && ((event == EV_temperature_high)
+                 || (event == EV_temperature_low)
+                 || (event == EV_temperature_okay))) {
+        return EVENT_HANDLED;
+    }
+    #endif
     // overheating: drop by an amount proportional to how far we are above the ceiling
     else if (event == EV_temperature_high) {
         #if 0
@@ -693,13 +703,18 @@ uint8_t nearest_level(int16_t target) {
     return this_level;
 }
 
-// ensure ramp globals are correct
-void ramp_update_config() {
+// which ramp's floor and ceiling apply: smooth, stepped, or Simple UI
+static inline uint8_t ramp_config_index() {
     uint8_t which = cfg.ramp_style;
     #ifdef USE_SIMPLE_UI
     if (cfg.simple_ui_active) { which = 2; }
     #endif
+    return which;
+}
 
+// ensure ramp globals are correct
+void ramp_update_config() {
+    uint8_t which = ramp_config_index();
     ramp_floor = cfg.ramp_floors[which];
     ramp_ceil  = cfg.ramp_ceils[which];
 }
@@ -708,11 +723,7 @@ void ramp_update_config() {
 // the current ramp ceiling, read from the config
 // (no side effects, since the FSM's set_level() calls this for aux channels)
 uint8_t ramp_get_ceil() {
-    uint8_t which = cfg.ramp_style;
-    #ifdef USE_SIMPLE_UI
-    if (cfg.simple_ui_active) { which = 2; }
-    #endif
-    return cfg.ramp_ceils[which];
+    return cfg.ramp_ceils[ramp_config_index()];
 }
 
 // the remembered brightness for channel ch's group (main or aux)

@@ -14,7 +14,18 @@ formats:
 
 # Next
 
+  - Breaking change: The saved settings layout changed on lights with a
+    aw2016 chip (&hank-lume-x1-c, &fireflies-lume10).  Flash with a tool
+    which erases the settings (Anduril's flash scripts do), or do a factory
+    reset after updating; otherwise auto-lock, Tactical Mode and the aux
+    brightness settings come back wrong.  (0283, 0284, 0453)
+
 General:
+
+  - Changed: Thermal regulation no longer dims aux LED channel modes.  Aux
+    LEDs use a few mA at most, so dimming them can't cool the light; it only
+    made them dim while the light was still hot from the main LEDs.  Low
+    voltage protection still applies.
 
   - Added: Police strobe brightness can be adjusted with `1H` / `2H` on
     lights which can dim their police colors: lights which use the main LEDs
@@ -65,14 +76,17 @@ Hardware-specific changes:
     range, and dim levels use a higher duty cycle (less flicker).  The
     lowest levels are also dimmer than before.  (0283, 0284, 0453)
 
-  - Removed: `Ramp -> 8H` (aux RGB brightness for aux channel modes) on
-    lights with a aw2016 chip.  The ramp does this now, so the old setting
-    is gone.  (0283, 0284, 0453)
+  - Removed: `8H` while on an aux channel mode (aux RGB brightness for aux
+    channel modes) on lights with a aw2016 chip.  The ramp does this now,
+    so the old setting is gone.  (0283, 0284, 0453)
 
   - Changed: Number blinks on an aux RGB channel (Batt Check `3C` blink
-    channel) and single confirmation blinks (like entering Lockout) on an
-    aux channel use full aux brightness on lights with a aw2016 chip, since
-    the main LED blink level is too dim on aux.  (0283, 0284, 0453)
+    channel) use full aux brightness on lights with a aw2016 chip, since
+    the main LED blink level is too dim on aux.  Single confirmation blinks
+    (like entering Lockout) on an aux channel work like on the main LEDs,
+    with a bigger step (half the ramp instead of 1/6): brighter for a
+    moment, or dark if the aux LEDs are in the upper half of the ramp.
+    (0283, 0284, 0453)
 
   - Changed: Thermal regulation and the sunset timer adjust aux RGB channels
     one ramp level at a time on lights with a aw2016 chip, instead of in
@@ -107,19 +121,33 @@ Hardware-specific changes:
     (low standby levels used a more red balance before).  Breathing keeps
     its rhythm; normal breathing is a little brighter at its peak, because
     the chip's fade time shrinks with the peak PWM, and the old timing
-    needs at least about 1/5 PWM.  `Off -> 8H` in
-    the normal and fast breathing modes now changes standby low, which
-    those modes are based on (it changed standby high before).
-    (0283, 0284, 0453)
+    needs at least about 1/5 PWM.  (0283, 0284, 0453)
 
-  - Breaking change: The saved settings layout changed on lights with a
-    aw2016 chip, so do a factory reset after updating (flashing usually
-    erases the settings anyway).  (0283, 0284, 0453)
+  - Changed: `Off -> 8H` changes the brightness the current standby pattern
+    uses: standby low for low, breathing, fast breathing, double and single
+    blink; standby high for high, heavy breathing and blinking.  Before, it
+    changed standby high for every pattern brighter than low, including
+    those which only show standby low.  The white preview shows the
+    pattern's peak brightness, and steps which look the same in a breathing
+    pattern (dimmer than its rhythm allows) are skipped.  (0283, 0284, 0453)
+
+  - Added: `Lockout -> 8H` changes the aux brightness the lockout pattern
+    uses, like `Off -> 8H` (both share standby low and high).
+    (0283, 0284, 0453)
 
   - Fixed: The aw2016 power levels (5, 10, 15, 30 mA) are not exactly
     1:2:3:6, so the aux ramp had small jumps where it changed power level.
-    It now uses measured ratios (1 : 1.980 : 2.889 : 5.358, from a Fireflies
-    E12 with a Lume10 driver).  (0283, 0284, 0453)
+    It now uses measured ratios (1 : 1.980 : 2.889 : 5.358).  These are
+    the light output of one Fireflies E12 with a Lume10 driver, measured on
+    the green aux LED and used for all three colors.  They include the LED's
+    efficiency at each current, so other lights may differ a little.  A hwdef
+    can override them (`AW2016_RANGE_UNITS`).  (0283, 0284, 0453)
+
+  - Fixed: On lights with an AVR32DD20 MCU, the first setting saved after
+    inserting the battery could be lost (avr-libc's EEPROM routine starts
+    the write before enabling it on this MCU).  Anduril now writes EEPROM
+    bytes itself, in the order the datasheet requires.  (0161, 0162, 0281,
+    0282, 0283, 0284, 0453, 0462, 0463, 1632dd20)
 
 # 2026-10-26
 

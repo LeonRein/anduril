@@ -13,22 +13,37 @@ void auto_clock_speed();
     #define BLINK_ONCE_TIME 10
 #endif
 
-#if defined(USE_BLINK_NUM) || defined(USE_BLINK_DIGIT)
-    #ifndef BLINK_BRIGHTNESS
-        #define BLINK_BRIGHTNESS (MAX_LEVEL/6)
-    #endif
-    // aux channels which follow the ramp are much dimmer than main LEDs,
-    // so they blink numbers at full aux brightness by default
-    #if defined(USE_AUXRGB_RAMPED_CHANNELS) && !defined(BLINK_BRIGHTNESS_AUX)
+// BLINK_BRIGHTNESS: level for number blinks, and how much brighter than the
+// current level a single confirmation blink is (blink_once(); if that would
+// go above MAX_LEVEL, it goes dark for a moment instead)
+#ifndef BLINK_BRIGHTNESS
+    #define BLINK_BRIGHTNESS (MAX_LEVEL/6)
+#endif
+// aux channels which follow the ramp are much dimmer than main LEDs, so by
+// default they blink numbers at full aux brightness, and confirmation blinks
+// use a bigger step: brighter from the lower half of the ramp, dark from the
+// upper half
+#ifdef USE_AUXRGB_RAMPED_CHANNELS
+    #ifndef BLINK_BRIGHTNESS_AUX
         #define BLINK_BRIGHTNESS_AUX  MAX_LEVEL
     #endif
-    #if defined(BLINK_BRIGHTNESS_AUX) && defined(USE_CHANNEL_FLAGS)
-        #define blink_brightness(ch)  (channel_is_aux(ch) \
-                                       ? BLINK_BRIGHTNESS_AUX \
-                                       : BLINK_BRIGHTNESS)
-    #else
-        #define blink_brightness(ch)  BLINK_BRIGHTNESS
+    #ifndef BLINK_ONCE_STEP_AUX
+        #define BLINK_ONCE_STEP_AUX  (MAX_LEVEL/2)
     #endif
+#endif
+#if defined(BLINK_BRIGHTNESS_AUX) && defined(USE_CHANNEL_FLAGS)
+    #define blink_brightness(ch)  (channel_is_aux(ch) \
+                                   ? BLINK_BRIGHTNESS_AUX \
+                                   : BLINK_BRIGHTNESS)
+    #define blink_once_step(ch)   (channel_is_aux(ch) \
+                                   ? BLINK_ONCE_STEP_AUX \
+                                   : BLINK_BRIGHTNESS)
+#else
+    #define blink_brightness(ch)  BLINK_BRIGHTNESS
+    #define blink_once_step(ch)   BLINK_BRIGHTNESS
+#endif
+
+#if defined(USE_BLINK_NUM) || defined(USE_BLINK_DIGIT)
     #if defined(USE_CFG) && defined(DEFAULT_BLINK_CHANNEL)
         #define BLINK_CHANNEL cfg.blink_channel
     #elif defined(DEFAULT_BLINK_CHANNEL)

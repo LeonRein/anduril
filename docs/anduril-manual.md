@@ -391,7 +391,8 @@ lockout mode has two levels:
 
   - `2H`: Light up at the highest floor level.
           (or the manual mem level, if there is one, on the channel
-           mode it was saved with)
+           mode it was saved with, in that channel mode's current
+           color or tint)
 
   - `3H`: Next channel mode (if more than one is enabled).
 
@@ -873,6 +874,8 @@ Thermal regulation attempts to keep the light from overheating, and
 otherwise adjusts output to stay as close as possible to the
 user-configured temperature limit.  Thermal adjustments happen
 gradually, in steps so small they are difficult for humans to perceive.
+Aux LED channel modes are not adjusted, since aux LEDs make almost no
+heat.
 
 
 Aux LEDs / Button LEDs
@@ -948,22 +951,36 @@ When a light has a single-color aux LED and no RGB, it fast-blinks the
 aux LED in "off" modes when voltage is low.
 
 For lights with an aux RGB control chip, the brightness of the "low" and
-"high" modes can be configured.  To do this, go to Off mode, set the pattern
-to "low" or "high", then use `8H` to change the brightness.  This only works
-on specific models from 2026 or later which have a dedicated chip to manage
-the RGB aux LEDs.
+"high" modes can be configured.  To do this, go to Off mode or Lockout
+mode, set the pattern you want to adjust, then use `8H` to change its
+brightness.  The aux LEDs show the new brightness in white while the button
+is held.  This only works on specific models from 2026 or later which have
+a dedicated chip to manage the RGB aux LEDs.
+
+There are only two standby brightness settings, "low" and "high", shared by
+Off mode and Lockout mode.  `8H` changes the one the current pattern uses:
+
+  - "low": low, breathing, fast breathing, double blink, single blink
+  - "high": high, heavy breathing, blinking
+
+Breathing can't get dimmer than its rhythm allows, so on the lowest steps
+it stays at that minimum brightness, and `8H` skips steps which would look
+the same.
 
 On those lights, each aux LED feature gets its brightness from a different
 place:
 
-  - Standby "low" and "high" (and breathing): `Off -> 8H`
+  - Standby "low" and "high" (and the patterns based on them):
+    `Off -> 8H` or `Lockout -> 8H`
   - POVD, Batt Color mode, and RGB aux while on: `Batt Color -> 8H`
   - Aux channel modes (solid colors, adjustable hue): the regular ramp,
     with its own remembered brightness (separate from the main LEDs)
   - Police strobe: the same brightness as the aux channel modes, which
     `1H` / `2H` in police strobe mode can also change
-  - Number blinks and confirmation blinks on an aux channel: always full
-    brightness
+  - Number blinks on an aux channel: full brightness
+  - Confirmation blinks on an aux channel: like on the main LEDs, brighter
+    for a moment, or dark for a moment if the aux LEDs are already bright
+    (upper half of the ramp)
 
 The aux LED behavior can be configured further by entering the Voltage Config
 Menu inside of Batt Check mode.
@@ -1183,8 +1200,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Off            | Full   | `7C`    | Aux LEDs: Next pattern
 | Off            | Full   | `7H`    | Aux LEDs: Next color
 | Off            | Full   | `8H`    | Aux LEDs: Next brightness (some models)
-|                |        |         | (set pattern to "low" or "high" first,
-|                |        |         |  to adjust brightness of that pattern)
+|                |        |         | (of the current pattern: changes the
+|                |        |         |  standby "low" or "high" brightness)
 | Off            | Full   | `9H`    | Misc Config menu (varies per light):
 |                |        |         | ?1: tint ramp style
 |                |        |         | ?2: jump start level
@@ -1240,7 +1257,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Mode           | UI     | Button  | Action
 | :---           | :--    | ------: | :-----
 | Lockout        | Any    |`1C`/`1H`| Momentary moon (lowest floor)
-| Lockout        | Any    |`2C`/`2H`| Momentary moon (highest floor, or manual mem level)
+| Lockout        | Any    |`2C`/`2H`| Momentary moon (highest floor, or manual mem level
+|                |        |         |  on the channel mode it was saved with)
 | Lockout        | Any    | `3C`    | Unlock (go to "Off" mode)
 | Lockout        | Any    | `3H`    | Next channel mode (if more than one enabled)
 | Lockout        | Any    | `4C`    | On (ramp mode, memorized level)
@@ -1248,6 +1266,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Lockout        | Any    | `5C`    | On (ramp mode, ceiling level)
 | Lockout        | Full   | `7C`    | Aux LEDs: Next pattern
 | Lockout        | Full   | `7H`    | Aux LEDs: Next color
+| Lockout        | Full   | `8H`    | Aux LEDs: Next brightness (some models)
+|                |        |         | (of the current pattern, like in Off mode)
 | Lockout        | Full   | `10H`   | Auto-lock config menu:
 |                |        |         | 1: set timeout in minutes (0 = no auto-lock)
 
@@ -1298,7 +1318,8 @@ This is a table of all button mappings in Anduril, in one place:
 |                |        |         | ... 1: single-color aux only
 |                |        |         | ... 2: RGB aux only
 |                |        |         | ... 3: both
-| Batt Color     | Full   | `8H`    | Change POVD brightness (if hardware can)
+| Batt Color     | Full   | `8H`    | Change brightness of POVD, Batt Color mode,
+|                |        |         | and RGB aux while on (if hardware can)
 
 | Mode           | UI     | Button  | Action
 | :---           | :--    | ------: | :-----
