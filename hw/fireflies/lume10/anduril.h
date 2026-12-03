@@ -8,6 +8,20 @@
 
 #define HWDEF_H  fireflies/lume10/hwdef.h
 #define USE_AW2016
+
+// aux LED color balance and range factors, measured on a Fireflies E12 with the
+// phone camera (github.com/LeonRein/anduril-cal, aux run of 2026-12-03):
+// the stock balance 15:4:5 gave a blue-ish white (about 22000 K by the camera,
+// confirmed by eye); 11:4:2 aims at about 6500 K (white is ~24 % dimmer).
+#define AW2016_ACTIVE_CAL_R  11
+#define AW2016_ACTIVE_CAL_G   4
+#define AW2016_ACTIVE_CAL_B   2
+// full scale of the 5 / 10 / 15 / 30 mA ranges per color at that balance:
+// green as measured (CUR 4); red and blue converted from the measured light vs
+// current (CUR ruler and range ratios at CUR 15 / 5) to the currents at CUR 11 / 2
+#define AW2016_RANGE_UNITS_R  203, 455, 717, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_G  288, 570, 830, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_B  234, 489, 744, AW2016_UNITS_MAX
 #include "fireflies/anduril.h"
 
 

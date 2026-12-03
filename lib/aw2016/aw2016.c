@@ -24,8 +24,8 @@ static void aw2016_set_rgb_calibration (uint8_t r, uint8_t g, uint8_t b);
 static void aw2016_set_global_pwm (uint8_t pwm);
 static void aw2016_set_rgb_pwm (uint8_t r, uint8_t g, uint8_t b);
 static void aw2016_set_color_pwm (uint8_t color, uint8_t pwm);
-static uint8_t aw2016_pick_range (uint16_t top);
-static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range);
+static uint8_t aw2016_pick_range (RGB16_t color);
+static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range, uint8_t ch);
 static uint8_t aw2016_fade_code (uint16_t ms, uint8_t *pwm);
 static void aw2016_start ();
 static void aw2016_stop ();
@@ -41,7 +41,10 @@ PROGMEM const uint8_t aw2016_range_current[] = {
     AW2016_5mA, AW2016_10mA, AW2016_15mA, AW2016_30mA,
 };
 // full scale brightness of each range above, in aw2016 units
-PROGMEM const uint16_t aw2016_range_units[] = { AW2016_RANGE_UNITS };
+// full scale of each current range per color (0 red, 1 green, 2 blue)
+PROGMEM const uint16_t aw2016_range_units[3][4] = {
+    { AW2016_RANGE_UNITS_R }, { AW2016_RANGE_UNITS_G }, { AW2016_RANGE_UNITS_B } };
+#define aw2016_full(ch, range)  pgm_read_word(&aw2016_range_units[ch][range])
 #define AW2016_NUM_RANGES  sizeof(aw2016_range_current)
 
 // `8H` brightness steps, as aux ramp levels
@@ -160,18 +163,23 @@ void aw2016_set_auxrgb_pwm (RGB16_t color) {
 // about half duty cycle on the next range.  (With the aux ramp, the levels
 // next to each range limit differ by more than that, so no two levels
 // look the same.)
-static uint8_t aw2016_pick_range (uint16_t top) {
+static uint8_t aw2016_pick_range (RGB16_t color) {
+    uint16_t v[3] = { color.r, color.g, color.b };
     uint8_t range;
     for (range = 0;  range < (AW2016_NUM_RANGES - 1);  range ++) {
-        uint16_t full = pgm_read_word(aw2016_range_units + range);
-        if (top <= full + (full >> 7) + (full >> 8)) break;
+        uint8_t fits = 1;
+        for (uint8_t ch = 0;  ch < 3;  ch ++) {  // every color must fit
+            uint16_t full = aw2016_full(ch, range);
+            if (v[ch] > full + (full >> 7) + (full >> 8)) fits = 0;
+        }
+        if (fits) break;
     }
     return range;
 }
 
 // convert aw2016 units to PWM (0..255, rounded) for a current range
-static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range) {
-    uint16_t full = pgm_read_word(aw2016_range_units + range);
+static uint8_t aw2016_units_to_pwm (uint16_t value, uint8_t range, uint8_t ch) {
+    uint16_t full = aw2016_full(ch, range);
     if (value > full) value = full;
     return ((uint32_t)value * 255 + (full >> 1)) / full;
 }
@@ -209,17 +217,13 @@ static void aw2016_show_passive (RGB16_t color) {
 
 // show a color, in aw2016 units, on an awake chip with LEDs enabled
 static void aw2016_show (RGB16_t color) {
-    // find the brightest channel
-    uint16_t top = color.r;
-    if (color.g > top) top = color.g;
-    if (color.b > top) top = color.b;
+    // the lowest range which can show every channel
+    uint8_t range = aw2016_pick_range(color);
 
-    uint8_t range = aw2016_pick_range(top);
-
-    // scale each channel to the chosen range
-    uint8_t r = aw2016_units_to_pwm(color.r, range);
-    uint8_t g = aw2016_units_to_pwm(color.g, range);
-    uint8_t b = aw2016_units_to_pwm(color.b, range);
+    // scale each channel to the chosen range (its own full scale)
+    uint8_t r = aw2016_units_to_pwm(color.r, range, 0);
+    uint8_t g = aw2016_units_to_pwm(color.g, range, 1);
+    uint8_t b = aw2016_units_to_pwm(color.b, range, 2);
 
     uint8_t old_range = aw2016_active_range;
     uint8_t current = pgm_read_byte(aw2016_range_current + range);
@@ -399,11 +403,13 @@ static uint16_t aw2016_breathing_setup (uint8_t pattern, aw2016_breathing_t *b) 
             off_time = 0x5;
             break;
     }
-    b->range = aw2016_pick_range(peak);
-    b->pwm = aw2016_units_to_pwm(peak, b->range);
+    // breathing uses one PWM for all its channels: scaled with green's ranges
+    RGB16_t pk = { peak, peak, peak };
+    b->range = aw2016_pick_range(pk);
+    b->pwm = aw2016_units_to_pwm(peak, b->range, 1);
     b->speed = (aw2016_fade_code(fade_ms, &b->pwm) << 4) | off_time;
     // the peak actually shown (aw2016_fade_code() may have raised the PWM)
-    uint16_t full = pgm_read_word(aw2016_range_units + b->range);
+    uint16_t full = aw2016_full(1, b->range);
     return ((uint32_t)b->pwm * full + 127) / 255;
 }
 

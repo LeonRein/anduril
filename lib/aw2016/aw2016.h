@@ -62,6 +62,20 @@ typedef enum {
 #ifndef AW2016_RANGE_UNITS
 #define AW2016_RANGE_UNITS  286, 565, 825, AW2016_UNITS_MAX
 #endif
+// The same per color: the LEDs' own efficiency changes with the current, so
+// the ratios differ per color (red gains more than green and blue at higher
+// current).  A hwdef can set them per color; by default all use the values
+// above.  They depend on the color balance (AW2016_ACTIVE_CAL_*), since that
+// sets the actual current of each LED in each range.
+#ifndef AW2016_RANGE_UNITS_R
+#define AW2016_RANGE_UNITS_R  AW2016_RANGE_UNITS
+#endif
+#ifndef AW2016_RANGE_UNITS_G
+#define AW2016_RANGE_UNITS_G  AW2016_RANGE_UNITS
+#endif
+#ifndef AW2016_RANGE_UNITS_B
+#define AW2016_RANGE_UNITS_B  AW2016_RANGE_UNITS
+#endif
 
 // how the current range is configured (aw2016_active_range):
 //   0..3 = index into aw2016_range_current[]
