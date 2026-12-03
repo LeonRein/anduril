@@ -11,17 +11,24 @@
 
 // aux LED color balance and range factors, measured on a Fireflies E12 with the
 // phone camera (github.com/LeonRein/anduril-cal, aux run of 2026-12-03):
-// the stock balance 15:4:5 gave a blue-ish white (about 22000 K by the camera,
-// confirmed by eye); 11:4:2 aims at about 6500 K (white is ~24 % dimmer).
-#define AW2016_ACTIVE_CAL_R  11
-#define AW2016_ACTIVE_CAL_G   4
-#define AW2016_ACTIVE_CAL_B   2
+// 15:6:3 gives white near 7600 K, on the Planckian locus (Duv about +0.002),
+// and about 7 % brighter than the stock 15:4:5 (about 22000 K, Duv -0.02,
+// bluish).  Green runs at 12 mA (CUR 6) instead of the stock 8 mA, to get the
+// brightness back: the aw2016 does 30 mA per channel, and red already runs at
+// 30 mA in the stock balance (15:4:5 is a color balance, not an LED limit).
+#define AW2016_ACTIVE_CAL_R  15
+#define AW2016_ACTIVE_CAL_G   6
+#define AW2016_ACTIVE_CAL_B   3
 // full scale of the 5 / 10 / 15 / 30 mA ranges per color at that balance:
-// green as measured (CUR 4); red and blue converted from the measured light vs
-// current (CUR ruler and range ratios at CUR 15 / 5) to the currents at CUR 11 / 2
-#define AW2016_RANGE_UNITS_R  203, 455, 717, AW2016_UNITS_MAX
-#define AW2016_RANGE_UNITS_G  288, 570, 830, AW2016_UNITS_MAX
-#define AW2016_RANGE_UNITS_B  234, 489, 744, AW2016_UNITS_MAX
+// red and blue from the measured range ratios, corrected to the new current
+// with the measured light vs current curve; green the same way, but above
+// 8 mA that curve is extrapolated (not measured there)
+#define AW2016_RANGE_UNITS_R  212, 461, 721, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_G  316, 606, 851, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_B  246, 491, 751, AW2016_UNITS_MAX
+// (the default aux white table, AW2016_WHITE_TABLE in lib/aw2016/aw2016.h,
+//  was measured on this light at this balance; it needs a new measurement
+//  if the balance changes)
 #include "fireflies/anduril.h"
 
 

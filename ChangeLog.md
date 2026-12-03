@@ -18,7 +18,9 @@ formats:
     aw2016 chip (&hank-lume-x1-c, &fireflies-lume10).  Flash with a tool
     which erases the settings (Anduril's flash scripts do), or do a factory
     reset after updating; otherwise auto-lock, Tactical Mode and the aux
-    brightness settings come back wrong.  (0283, 0284, 0453)
+    brightness settings come back wrong.  The new aux white channel mode
+    (see below) also moves the solid aux colors one place later, in the
+    channel order and in the `9H` menu.  (0283, 0284, 0453)
 
 General:
 
@@ -64,6 +66,20 @@ Build / dev tools:
     channel flags at compile time.  This makes some builds a little smaller.
 
 Hardware-specific changes:
+
+  - Added: Aux white channel mode with adjustable color temperature, on
+    lights with a aw2016 chip (&hank-lume-x1-c, &fireflies-lume10).  It
+    comes right after the adjustable hue mode, and is off by default, like
+    the other aux channels (`9H` turns it on).  `3H` ramps the color
+    temperature from about 1800 K to 6500 K, like tint ramping (warmer or
+    cooler, stops at the ends); it starts at about 2700 K.  Brightness
+    follows the ramp; the top is the brightest mix at each color
+    temperature, so warm white is dimmer.  Candle mode on this channel
+    (`3C` in candle mode) flickers the aux LEDs, like a tea light.  The
+    colors come from a table measured on one light (a Fireflies E12, with
+    anduril-cal); other lights can be calibrated the same way (the color
+    balance part of the anduril-cal aux run) and set their own table
+    (`AW2016_WHITE_TABLE`).  (0283, 0284, 0453)
 
   - Changed: On lights with a aw2016 chip (&hank-lume-x1-c, &fireflies-lume10),
     the aux RGB channel modes (solid colors and HSV) now follow the regular

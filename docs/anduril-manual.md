@@ -973,7 +973,7 @@ place:
   - Standby "low" and "high" (and the patterns based on them):
     `Off -> 8H` or `Lockout -> 8H`
   - POVD, Batt Color mode, and RGB aux while on: `Batt Color -> 8H`
-  - Aux channel modes (solid colors, adjustable hue): the regular ramp,
+  - Aux channel modes (solid colors, adjustable hue, white): the regular ramp,
     with its own remembered brightness (separate from the main LEDs)
   - Police strobe: the same brightness as the aux channel modes, which
     `1H` / `2H` in police strobe mode can also change
@@ -1164,6 +1164,32 @@ goes back to the last brightness used on each.  After a battery change, the
 aux channels start at full brightness.  This only works on
 specific models from 2026 or later which have a dedicated chip to manage
 the RGB aux LEDs.
+
+On those lights, the aux channel modes are, in order: adjustable hue, white
+with adjustable color temperature, then the solid colors (red, yellow,
+green, cyan, blue, purple, white).  Like the other aux channels, the
+adjustable white mode is off by default; turn it on with `9H` (it is the
+3rd item).  In this mode:
+
+  - `3H`: Adjust the color temperature, like tint ramping: warmer or cooler
+    (it goes the other way each time), from about 1800 K to about 6500 K,
+    and it stops (with a blip) at the ends.  It starts at about 2700 K.
+  - Brightness follows the ramp, as on the other aux channels.  At each
+    color temperature, the ceiling is the brightest mix the aux LEDs can
+    make, so warm white is dimmer than cool white (at 1800 K, a bit less
+    than half as bright as at 6500 K).
+
+The color mixes come from a table measured on one light (a Fireflies E12),
+so on other lights the color temperatures are only approximate.  A light
+can be calibrated with [anduril-cal](https://github.com/LeonRein/anduril-cal)
+(the color balance part of its aux run), and its table set in the light's
+build files.
+
+Candle mode also works on aux channels: in candle mode, `3C` picks the
+channel mode (saved per strobe mode, and any channel mode can be used, even
+if it is turned off in the `9H` menu).  On the adjustable white aux channel
+at a warm color temperature, this makes an "aux tea light"; `3H` adjusts the
+color temperature there too.
 
 
 FAQ

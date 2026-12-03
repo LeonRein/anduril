@@ -118,6 +118,43 @@ typedef enum {
 #define AW2016_ACTIVE_CAL_B   5
 #endif
 
+// Aux white channel (set_level_auxrgb_cct() in fsm/chan-rgbaux.c): the color
+// mix for each color temperature, in aw2016 units, warmest first.  Each row
+// is the brightest mix at that color temperature (the strongest color at
+// AW2016_UNITS_MAX), so brightness changes with the color temperature
+// (relative luminance from about 0.44 at 1800 K to 0.99 at 6500 K, relative
+// to the stock 15:4:5 white).  The channel mode arg spreads evenly over the
+// rows (0 = first row, 255 = last), and interpolates linearly per color
+// between them.
+// The default was measured on one light only: a Fireflies E12 (Lume10), at
+// its color balance 15:6:3 and range factors (hw/fireflies/lume10/anduril.h),
+// with the color balance part of the aux run of anduril-cal
+// (github.com/LeonRein/anduril-cal).  It needs a new measurement if the
+// balance changes.  Other LEDs and other color balances give other colors,
+// so a hwdef can set its own table, measured the same way (and
+// AW2016_WHITE_DEFAULT to match).
+//   CCT (K):  1800, 2000, 2200, 2500, 2700, 3000, 3500, 4000, 5000, 6500
+#ifndef AW2016_WHITE_TABLE
+#define AW2016_WHITE_TABLE \
+    { 1530,  398,    0 }, \
+    { 1530,  482,    0 }, \
+    { 1530,  562,   32 }, \
+    { 1530,  672,   92 }, \
+    { 1530,  739,  138 }, \
+    { 1530,  829,  214 }, \
+    { 1530,  958,  354 }, \
+    { 1530, 1066,  506 }, \
+    { 1530, 1237,  819 }, \
+    { 1530, 1403, 1253 }
+#endif
+// default color temperature (channel mode arg): about 2700 K in the table
+// above (row 4 of 0..9 is at 4 * 255 / 9 = 113.3)
+#ifndef AW2016_WHITE_DEFAULT
+#define AW2016_WHITE_DEFAULT  113
+#endif
+#define AUXRGB_WHITE_TABLE    AW2016_WHITE_TABLE
+#define AUXRGB_WHITE_DEFAULT  AW2016_WHITE_DEFAULT
+
 ////////// globals //////////
 
 uint8_t aw2016_is_awake = 0;

@@ -39,11 +39,14 @@
 
 // channel modes:
 // * 0. main LEDs
-// * 1+. aux RGB
-#define NUM_CHANNEL_MODES   (2 + NUM_AUXRGB_CHANNEL_MODES)
+// * 1. aux RGB, adjustable hue
+// * 2. aux RGB, white with adjustable color temperature
+// * 3+. aux RGB, solid colors
+#define NUM_CHANNEL_MODES   (3 + NUM_AUXRGB_CHANNEL_MODES)
 enum channel_modes_e {
     CM_MAIN = 0,
     CM_HSV,
+    CM_AUXCCT,
     AUXRGB_CM_ENUMS
 };
 
@@ -52,7 +55,7 @@ enum channel_modes_e {
 // right-most bit first, modes are in fedcba9876543210 order
 #define CHANNEL_MODES_ENABLED  0b0000000000000001
 #define USE_CHANNEL_MODE_ARGS
-#define CHANNEL_MODE_ARGS  0,0,AUXRGB_CM_ARGS
+#define CHANNEL_MODE_ARGS  0,0,AUXRGB_WHITE_DEFAULT,AUXRGB_CM_ARGS
 #define USE_CUSTOM_CHANNEL_3H_MODES
 #define USE_CIRCULAR_TINT_3H
 #define USE_HSV2RGB
