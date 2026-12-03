@@ -57,16 +57,16 @@ StatePtr channel_3H_modes[NUM_CHANNEL_MODES];
 //#ifdef USE_CHANNEL_MODE_TOGGLES
 #if NUM_CHANNEL_MODES > 1
 // user can take unwanted modes out of the rotation
-// bitmask
+// bitmask (16 bits: disabling a mode must not touch modes 8 and up)
 #ifdef USE_CFG
     #define channel_mode_enabled(n) ((cfg.channel_modes_enabled >> n) & 1)
     #define channel_mode_enable(n)  cfg.channel_modes_enabled |= (1 << n)
-    #define channel_mode_disable(n) cfg.channel_modes_enabled &= ((1 << n) ^ 0xff)
+    #define channel_mode_disable(n) cfg.channel_modes_enabled &= ~(1 << n)
 #else
     uint16_t channel_modes_enabled = CHANNEL_MODES_ENABLED;
     #define channel_mode_enabled(n) ((channel_modes_enabled >> n) & 1)
     #define channel_mode_enable(n)  channel_modes_enabled |= (1 << n)
-    #define channel_mode_disable(n) channel_modes_enabled &= ((1 << n) ^ 0xff)
+    #define channel_mode_disable(n) channel_modes_enabled &= ~(1 << n)
     #endif
 #endif
 

@@ -24,6 +24,12 @@ formats:
 
 General:
 
+  - Fixed: Turning off a channel mode in the `9H` channel menu also turned
+    off every channel mode from the 9th one up (the 16-bit mask was cleared
+    with an 8-bit value).  This matters on lights with more than 8 channel
+    modes, like the aux color channels of &hank-lume-x1-c and
+    &fireflies-lume10.
+
   - Changed: Thermal regulation no longer dims aux LED channel modes.  Aux
     LEDs use a few mA at most, so dimming them can't cool the light; it only
     made them dim while the light was still hot from the main LEDs.  Low
