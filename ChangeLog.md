@@ -96,9 +96,9 @@ Hardware-specific changes:
 
   - &fireflies-lume10: New aux LED color balance (analog current per color)
     of 15:6:3 instead of 15:4:5: red 30 mA, green 12 mA (was 8), blue 6 mA
-    (was 10).  The stock balance made white a bluish purple (about 22000 K);
-    now it is a neutral, slightly cool white (about 7600 K), about 7 %
-    brighter.  So solid blue (and blue in police strobe, standby and
+    (was 10).  The stock balance made white a bluish purple (about 14000 K,
+    well below the Planckian locus); now it is a neutral, slightly cool
+    white (about 6700 K), about 11 % brighter.  So solid blue (and blue in police strobe, standby and
     breathing) is dimmer than before, and green is brighter.  Measured on a
     Fireflies E12 with a phone camera (anduril-cal); the same firmware runs
     on other Fireflies lights with a Lume10 driver (like the E90 and E07X),

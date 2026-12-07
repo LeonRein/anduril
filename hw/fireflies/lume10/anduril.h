@@ -10,25 +10,23 @@
 #define USE_AW2016
 
 // aux LED color balance and range factors, measured on a Fireflies E12 with the
-// phone camera (github.com/LeonRein/anduril-cal, aux run of 2026-12-03):
-// 15:6:3 gives white near 7600 K, on the Planckian locus (Duv about +0.002),
-// and about 7 % brighter than the stock 15:4:5 (about 22000 K, Duv -0.02,
-// bluish).  Green runs at 12 mA (CUR 6) instead of the stock 8 mA, to get the
-// brightness back: the aw2016 does 30 mA per channel, and red already runs at
-// 30 mA in the stock balance (15:4:5 is a color balance, not an LED limit).
+// phone camera (github.com/LeonRein/anduril-cal, white run of 2026-12-07):
+// 15:6:3 gives white near 6700 K, close to the Planckian locus (Duv about
+// +0.003), and about 11 % brighter than the stock 15:4:5 (about 14000 K, Duv
+// -0.02, bluish).  Green runs at 12 mA (CUR 6) instead of the stock 8 mA, to
+// get the brightness back: the aw2016 does 30 mA per channel, and red already
+// runs at 30 mA in the stock balance (15:4:5 is a color balance, not an LED
+// limit).  At this balance the 6500 K white uses nearly all of each LED.
 #define AW2016_ACTIVE_CAL_R  15
 #define AW2016_ACTIVE_CAL_G   6
 #define AW2016_ACTIVE_CAL_B   3
 // full scale of the 5 / 10 / 15 / 30 mA ranges per color at that balance:
-// red as measured (CUR 15, as in the measurement); green and blue from the
-// measured range ratios, corrected to the new current with the measured light
-// vs current curve (green above 8 mA: extrapolated, not measured there; this
-// assumes the 30 mA range is exactly 6x the 5 mA one, which these data can't
-// check: if it is a few % low, like the 10 and 15 mA ranges, white is up to
-// about 0.005 Duv greener and green / blue are off by about 3 %)
-#define AW2016_RANGE_UNITS_R  212, 461, 721, AW2016_UNITS_MAX
-#define AW2016_RANGE_UNITS_G  316, 606, 851, AW2016_UNITS_MAX
-#define AW2016_RANGE_UNITS_B  246, 491, 751, AW2016_UNITS_MAX
+// each LED's light in each range at its CUR above, relative to the 30 mA
+// range (measured; green gives relatively more light at low current, red and
+// blue a little less)
+#define AW2016_RANGE_UNITS_R  213, 466, 726, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_G  298, 581, 840, AW2016_UNITS_MAX
+#define AW2016_RANGE_UNITS_B  255, 518, 777, AW2016_UNITS_MAX
 // (the default aux white table, AW2016_WHITE_TABLE in lib/aw2016/aw2016.h,
 //  was measured on this light at this balance; it needs a new measurement
 //  if the balance changes)
