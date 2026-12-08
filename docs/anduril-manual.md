@@ -1014,7 +1014,8 @@ harder to discern in low mode.  It lasts only a few seconds though, because
 leaving them bright all the time would drain the battery much, much faster.
 
 POVD brightness is determined by your config settings and previous main LED
-ramp level.  It uses the *first* matching condition:
+ramp level.  On lights with smooth POVD, see [Smooth POVD](#smooth-povd)
+below.  Otherwise it uses the *first* matching condition:
 
 - If the standby aux brightness is high, POVD uses high aux too.
 - If the main LEDs were above the "aux high ramp level", POVD uses high aux.
@@ -1040,6 +1041,15 @@ high/low/off.  On these lights, the POVD mode fades in, displays voltage by
 color with much higher resolution, then fades out.  The additional color
 resolution is also used while the main LEDs are on, if you have "RGB aux
 while on" enabled.
+
+Smooth POVD has no fixed high/low/off brightness.  It scales with the main
+LED level before turning off: off below the "aux low ramp level", full
+brightness above the "aux high ramp level", and in between, brighter the
+higher the main LEDs were.  On lights with a dedicated aux RGB chip, full
+brightness is a setting of its own (not the standby "high" brightness):
+`Batt Check -> 1H` (Batt Color mode) `-> 8H`.  It also sets the brightness
+of Batt Color mode and of "RGB aux while on".  The default is about a tenth
+of full aux brightness.
 
 The original / passive POVD mode has just 6 colors during normal use: red,
 yellow, green, cyan, blue, and purple.  These are created by turning
