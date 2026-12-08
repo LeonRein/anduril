@@ -112,10 +112,6 @@
 // enable sunset timer (ramp-down and automatic shutoff)
 // timer is available in regular ramp mode and candle mode
 #define USE_SUNSET_TIMER
-// in candle mode, the sunset timer's confirmation blink (5H) is brighter or
-// dark depending on the brightness setting, not on the flickering output
-// (which made it random); costs a few bytes
-#define USE_CANDLE_STEADY_BLINK
 
 // optionally make gradual ticks happen faster
 // Affects: thermal regulation speed, sunset mode, maybe other features

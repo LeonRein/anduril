@@ -45,9 +45,7 @@ General:
 
   - Fixed: In candle mode, the sunset timer's confirmation blink (`5H`) was
     randomly brighter or dark, depending on where the flicker happened to
-    be.  It now depends on the brightness setting, like in ramp mode
-    (`USE_CANDLE_STEADY_BLINK`, a few bytes; off on &mateminco-mf01-mini,
-    which has no room).
+    be.  It now blinks from the brightness setting, like in ramp mode.
 
   - Changed: `3C` in strobe / mood modes only goes through the channel
     modes which are turned on in the channel menu (`9H`), like `3C` in the

@@ -57,11 +57,6 @@ static inline uint8_t candle_level(uint8_t top, uint8_t add) {
 }
 #endif
 
-#ifdef USE_CANDLE_STEADY_BLINK
-// (file scope: blink_once() blinks from it, not from the flicker)
-uint8_t candle_mode_brightness = CANDLE_DEFAULT_LEVEL;
-#endif
-
 uint8_t candle_mode_state(Event event, uint16_t arg) {
     static int8_t ramp_direction = 1;
     #ifdef USE_CANDLE_RELATIVE_FLICKER
@@ -81,9 +76,7 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     static const uint8_t candle_wave1_depth = CANDLE_WAVE1_MAXDEPTH * CANDLE_AMP / 100;
     static uint8_t candle_wave2_depth       = CANDLE_WAVE2_MAXDEPTH * CANDLE_AMP / 100;
     static uint8_t candle_wave3_depth       = CANDLE_WAVE3_MAXDEPTH * CANDLE_AMP / 100;
-    #ifndef USE_CANDLE_STEADY_BLINK
     static uint8_t candle_mode_brightness = CANDLE_DEFAULT_LEVEL;
-    #endif
 
     #ifdef USE_SUNSET_TIMER
     // let the candle "burn out" and shut itself off
@@ -91,6 +84,12 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     // cache this in case it changes when the timer is called
     uint8_t sunset_active = sunset_timer;
     // clock tick
+    // (5H blinks brighter or dark from the current level: make that the
+    //  brightness setting, not wherever the flicker happens to be)
+    if (event == EV_click5_hold) {
+        uint8_t max = MAX_CANDLE_LEVEL;
+        set_level((candle_mode_brightness > max) ? max : candle_mode_brightness);
+    }
     sunset_timer_state(event, arg);
     // if the timer just expired, shut off
     if (sunset_active  &&  (! sunset_timer)) {

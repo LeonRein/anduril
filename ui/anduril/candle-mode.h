@@ -58,13 +58,6 @@
 #endif
 
 uint8_t candle_mode_state(Event event, uint16_t arg);
-// (USE_CANDLE_STEADY_BLINK: see config-default.h)
-#if defined(USE_CANDLE_STEADY_BLINK) && !defined(USE_SUNSET_TIMER)
-#undef USE_CANDLE_STEADY_BLINK  // (its only blink is the sunset timer's)
-#endif
-#ifdef USE_CANDLE_STEADY_BLINK
-extern uint8_t candle_mode_brightness;
-#endif
 // moved to fsm-misc.c because it's also used for tint ramping power correction
 //uint8_t triangle_wave(uint8_t phase);
 
