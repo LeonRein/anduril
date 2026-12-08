@@ -28,7 +28,7 @@ void blink_once() {
     if (bump > MAX_LEVEL) bump = BLIP_LEVEL;
 
     set_level(bump);
-    delay_4ms(BLINK_ONCE_TIME/4);
+    delay_4ms(blink_once_time(channel_mode)/4);
     set_level(brightness);
 }
 

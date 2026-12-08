@@ -30,6 +30,11 @@ void auto_clock_speed();
     #ifndef BLINK_ONCE_STEP_AUX
         #define BLINK_ONCE_STEP_AUX  (MAX_LEVEL/2)
     #endif
+    // and they stay brighter or dark longer (ms): a 10 ms blink can't be
+    // told apart from candle mode's flicker on these small LEDs
+    #ifndef BLINK_ONCE_TIME_AUX
+        #define BLINK_ONCE_TIME_AUX  100
+    #endif
 #endif
 #if defined(BLINK_BRIGHTNESS_AUX) && defined(USE_CHANNEL_FLAGS)
     #define blink_brightness(ch)  (channel_is_aux(ch) \
@@ -38,9 +43,13 @@ void auto_clock_speed();
     #define blink_once_step(ch)   (channel_is_aux(ch) \
                                    ? BLINK_ONCE_STEP_AUX \
                                    : BLINK_BRIGHTNESS)
+    #define blink_once_time(ch)   (channel_is_aux(ch) \
+                                   ? BLINK_ONCE_TIME_AUX \
+                                   : BLINK_ONCE_TIME)
 #else
     #define blink_brightness(ch)  BLINK_BRIGHTNESS
     #define blink_once_step(ch)   BLINK_BRIGHTNESS
+    #define blink_once_time(ch)   BLINK_ONCE_TIME
 #endif
 
 #if defined(USE_BLINK_NUM) || defined(USE_BLINK_DIGIT)

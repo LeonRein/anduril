@@ -991,7 +991,8 @@ place:
   - Number blinks on an aux channel: full brightness
   - Confirmation blinks on an aux channel: like on the main LEDs, brighter
     for a moment, or dark for a moment if the aux LEDs are already bright
-    (upper half of the ramp)
+    (upper half of the ramp), but longer (0.1 s), so they stand out from
+    candle mode's flicker
 
 The aux LED behavior can be configured further by entering the Voltage Config
 Menu inside of Batt Check mode.
