@@ -24,7 +24,16 @@ void blink_confirm(uint8_t num) {
 // (either brighter or darker, depending on current brightness)
 void blink_once() {
     uint8_t brightness = actual_level;
-    uint8_t bump = brightness + blink_once_step(channel_mode);
+    // brighter or dark depends on the level the light is set to, which is
+    // actual_level except in candle mode (its output flickers around it;
+    // deciding by the momentary output made it random)
+    uint8_t from = brightness;
+    #ifdef USE_CANDLE_STEADY_BLINK
+    if ((current_state == strobe_state)
+        && (current_strobe_type == candle_mode_e))
+        from = candle_mode_brightness;
+    #endif
+    uint8_t bump = from + blink_once_step(channel_mode);
     if (bump > MAX_LEVEL) bump = BLIP_LEVEL;
 
     set_level(bump);

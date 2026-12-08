@@ -57,6 +57,11 @@ static inline uint8_t candle_level(uint8_t top, uint8_t add) {
 }
 #endif
 
+#ifdef USE_CANDLE_STEADY_BLINK
+// (file scope: blink_once() blinks from it, not from the flicker)
+uint8_t candle_mode_brightness = CANDLE_DEFAULT_LEVEL;
+#endif
+
 uint8_t candle_mode_state(Event event, uint16_t arg) {
     static int8_t ramp_direction = 1;
     #ifdef USE_CANDLE_RELATIVE_FLICKER
@@ -76,7 +81,9 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     static const uint8_t candle_wave1_depth = CANDLE_WAVE1_MAXDEPTH * CANDLE_AMP / 100;
     static uint8_t candle_wave2_depth       = CANDLE_WAVE2_MAXDEPTH * CANDLE_AMP / 100;
     static uint8_t candle_wave3_depth       = CANDLE_WAVE3_MAXDEPTH * CANDLE_AMP / 100;
+    #ifndef USE_CANDLE_STEADY_BLINK
     static uint8_t candle_mode_brightness = CANDLE_DEFAULT_LEVEL;
+    #endif
 
     #ifdef USE_SUNSET_TIMER
     // let the candle "burn out" and shut itself off
