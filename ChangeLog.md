@@ -38,6 +38,11 @@ General:
     above 30 are treated as 30.  The &sofirn-blf-lt1 (no room left) keeps
     the old flicker (`USE_CANDLE_RELATIVE_FLICKER`).
 
+  - Changed: Confirmation blinks on aux channels last 0.1 s instead of 10 ms
+    (`BLINK_ONCE_TIME_AUX`).  The short blink couldn't be told apart from
+    candle mode's flicker on the aux LEDs, so the sunset timer (`5H`) seemed
+    to do nothing there.
+
   - Changed: `3C` in strobe / mood modes only goes through the channel
     modes which are turned on in the channel menu (`9H`), like `3C` in the
     ramp.  A strobe mode whose saved channel mode is turned off uses the
