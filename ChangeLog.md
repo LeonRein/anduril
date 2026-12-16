@@ -21,6 +21,9 @@ General:
   - Fixed Batt Check blinking digits from two different voltage readings,
     like "3.90" for a battery at 3.99 V / 4.00 V.
 
+  - Fixed Batt Check getting skipped when started with quick clicks while
+    Smooth Steps was still fading out.
+
 
 # 2026-12-11
 

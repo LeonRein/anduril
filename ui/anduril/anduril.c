@@ -300,12 +300,6 @@ void setup() {
 // runs repeatedly whenever light is "on" (not in standby)
 void loop() {
 
-    #ifdef USE_SMOOTH_STEPS
-    if (cfg.smooth_steps_style && smooth_steps_in_progress) {
-        smooth_steps_iter();
-    }
-    #endif
-
     // "current_state" is volatile, so cache it to reduce code size
     StatePtr state = current_state;
 
@@ -394,6 +388,13 @@ void loop() {
     else {
         // reduce power slightly, until next clock tick
         idle_mode();
+    }
+    #endif
+
+    #ifdef USE_SMOOTH_STEPS
+    // last, so an event during its delay can't cut short the delays above
+    if (smooth_steps_in_progress) {
+        smooth_steps_iter();
     }
     #endif
 
