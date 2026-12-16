@@ -29,6 +29,9 @@ General:
 
 Hardware-specific changes:
 
+  - Fixed aw2016 aux RGB chip used too soon after a reset.  (0283, 0284,
+    0200-0207, 0453)
+
   - Fixed the first setting saved after inserting a battery sometimes
     getting lost on avr32dd20 lights.
 

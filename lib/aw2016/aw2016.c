@@ -47,7 +47,10 @@ inline void aw2016_hwdef_setup () {
 
 void aw2016_init () {
     aw2016_write_reg(0x00, 0x55);  // reset internal registers
-    _delay_ms(2);
+    // give the chip time to finish its reset before using it again
+    // (_delay_ms() assumes full clock speed, so this takes longer while
+    //  the MCU is underclocked, which is fine for a minimum delay)
+    _delay_ms(5);
     aw2016_wake();
 
     // default power and rgb calibration
