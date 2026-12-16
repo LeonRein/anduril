@@ -24,11 +24,11 @@ void blink_confirm(uint8_t num) {
 // (either brighter or darker, depending on current brightness)
 void blink_once() {
     uint8_t brightness = actual_level;
-    uint8_t bump = brightness + BLINK_BRIGHTNESS;
+    uint8_t bump = brightness + blink_once_step(channel_mode);
     if (bump > MAX_LEVEL) bump = BLIP_LEVEL;
 
     set_level(bump);
-    delay_4ms(BLINK_ONCE_TIME/4);
+    delay_4ms(blink_once_time(channel_mode)/4);
     set_level(brightness);
 }
 
