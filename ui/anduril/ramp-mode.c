@@ -695,16 +695,29 @@ uint8_t nearest_level(int16_t target) {
     return this_level;
 }
 
-// ensure ramp globals are correct
-void ramp_update_config() {
+// which ramp's floor and ceiling apply: smooth, stepped, or Simple UI
+static inline uint8_t ramp_config_index() {
     uint8_t which = cfg.ramp_style;
     #ifdef USE_SIMPLE_UI
     if (cfg.simple_ui_active) { which = 2; }
     #endif
+    return which;
+}
 
+// ensure ramp globals are correct
+void ramp_update_config() {
+    uint8_t which = ramp_config_index();
     ramp_floor = cfg.ramp_floors[which];
     ramp_ceil  = cfg.ramp_ceils[which];
 }
+
+#ifdef USE_AUXRGB_RAMPED_CHANNELS
+// the current ramp ceiling, read from the config
+// (no side effects, since the FSM's set_level() calls this for aux channels)
+uint8_t ramp_get_ceil() {
+    return cfg.ramp_ceils[ramp_config_index()];
+}
+#endif
 
 #if defined(USE_THERMAL_REGULATION) || defined(USE_SMOOTH_STEPS)
 void set_level_and_therm_target(uint8_t level) {

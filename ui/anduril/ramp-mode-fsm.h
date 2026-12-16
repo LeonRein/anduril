@@ -20,6 +20,13 @@
 #define DEFAULT_LEVEL MAX_1x7135
 #endif
 
+// aux channels reach full brightness at the ramp ceiling, not MAX_LEVEL
+// (used by fsm/chan-rgbaux.c; ramp_get_ceil() is in ramp-mode.c)
+#ifdef USE_AUXRGB_RAMPED_CHANNELS
+uint8_t ramp_get_ceil();
+#define AUXRGB_RAMP_TOP  ramp_get_ceil()
+#endif
+
 // requires the ability to measure time while "off"
 #ifdef USE_MANUAL_MEMORY_TIMER
 #define TICK_DURING_STANDBY

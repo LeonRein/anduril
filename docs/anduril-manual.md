@@ -1114,7 +1114,8 @@ current brightness *and* channel mode.
 
 For lights with an aux RGB control chip, the aux RGB channel modes follow
 the regular brightness ramp, like any other channel mode, and change
-brightness smoothly across the whole range.  This only works on specific models from 2026 or later which
+brightness smoothly across the whole range.  The ramp ceiling is full aux
+brightness.  This only works on specific models from 2026 or later which
 have a dedicated chip to manage the RGB aux LEDs.
 
 

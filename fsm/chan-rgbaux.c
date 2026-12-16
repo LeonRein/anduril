@@ -21,9 +21,21 @@ PROGMEM const uint8_t auxrgb_channel_colors[] = {
 // (declared here because rgb_uint_t isn't defined yet in chan-rgbaux.h)
 rgb_uint_t get_level_auxrgb(uint8_t level);
 
-// brightness for a 0-based channel level
+// AUXRGB_RAMP_TOP: the level where aux channels reach full brightness.
+// The UI can set it lower than MAX_LEVEL; Anduril uses the ramp ceiling,
+// since aux LEDs have no turbo (see ui/anduril/ramp-mode-fsm.h).
+#ifndef AUXRGB_RAMP_TOP
+#define AUXRGB_RAMP_TOP  MAX_LEVEL
+#endif
+
+// brightness for a 0-based channel level, scaled so the top level
+// (AUXRGB_RAMP_TOP) and anything above it is full aux brightness
 rgb_uint_t auxrgb_ramped_brightness(uint8_t level) {
-    return get_level_auxrgb(level + 1);  // get_level_auxrgb() is 1-based
+    uint8_t top = AUXRGB_RAMP_TOP;
+    level ++;  // get_level_auxrgb() is 1-based
+    if (level >= top) level = MAX_LEVEL;
+    else level = (uint16_t)level * MAX_LEVEL / top;
+    return get_level_auxrgb(level);
 }
 
 // solid aux colors, at a brightness from the aux RGB ramp
