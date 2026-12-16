@@ -18,6 +18,9 @@ General:
   - Fixed `9H` channel menu on lights with more than 8 channel modes.
     Turning off one of the first 8 also turned off all modes from 9 up.
 
+  - Fixed Batt Check blinking digits from two different voltage readings,
+    like "3.90" for a battery at 3.99 V / 4.00 V.
+
 
 # 2026-12-11
 
