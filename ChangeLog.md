@@ -30,6 +30,9 @@ General:
   - Changed `3C` in strobe / mood modes to skip channel modes which are
     turned off in `9H`, like in Ramp mode.
 
+  - Changed `Lockout -> 2H` to use the channel mode saved with manual
+    memory, not only its brightness.
+
 Hardware-specific changes:
 
   - Breaking change: New settings layout on lights with an aw2016 aux RGB

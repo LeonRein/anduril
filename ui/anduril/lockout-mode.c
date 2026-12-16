@@ -20,6 +20,9 @@ uint8_t lockout_state(Event event, uint16_t arg) {
         && (click_num <= 2)
     ) {
         uint8_t lvl = cfg.ramp_floors[0];
+        #if NUM_CHANNEL_MODES > 1
+        uint8_t ch = cfg.channel_mode;
+        #endif
         // hold: lowest floor
         if (1 == click_num) {  // 1st click
             if (cfg.ramp_floors[1] < lvl) lvl = cfg.ramp_floors[1];
@@ -27,15 +30,42 @@ uint8_t lockout_state(Event event, uint16_t arg) {
         // click, hold: highest floor (or manual mem level)
         else {  // 2nd click
             #ifdef USE_MANUAL_MEMORY
-            if (cfg.manual_memory) lvl = cfg.manual_memory;
+            if (cfg.manual_memory) {
+                lvl = cfg.manual_memory;
+                #if NUM_CHANNEL_MODES > 1
+                // manual memory is a level *and* a channel mode,
+                // so use the channel it was saved with
+                ch = cfg.manual_memory_channel_mode;
+                #endif
+            }
             else
             #endif
             if (cfg.ramp_floors[1] > lvl) lvl = cfg.ramp_floors[1];
         }
+        #if NUM_CHANNEL_MODES > 1
+        if (ch != channel_mode) {
+            // turn off the regular channel first (it may still be fading
+            // out after 1H), then fade in from 0
+            set_level(0);
+            set_channel_mode(ch);
+        }
+        #endif
         off_state_set_level(lvl);
     }
     // button was released
     else if ((B_CLICK) == (event & (B_CLICK | B_PRESS))) {
+        #if NUM_CHANNEL_MODES > 1
+        // after 2H on the manual memory channel, turn off right away and
+        // go back to the regular channel, so the next clicks start there
+        if (channel_mode != cfg.channel_mode) {
+            #ifdef USE_SMOOTH_STEPS
+            smooth_steps_in_progress = 0;
+            #endif
+            set_level(0);
+            channel_mode = cfg.channel_mode;  // (LEDs are off)
+        }
+        else
+        #endif
         off_state_set_level(0);
     }
     #endif  // ifdef USE_MOON_DURING_LOCKOUT_MODE
@@ -104,8 +134,11 @@ uint8_t lockout_state(Event event, uint16_t arg) {
         #if defined(USE_MANUAL_MEMORY) && !defined(USE_MANUAL_MEMORY_TIMER)
         // this clause probably isn't used by any configs any more
         // but is included just in case someone configures it this way
-        if (cfg.manual_memory)
-            set_state(steady_state, cfg.manual_memory);
+        if (cfg.manual_memory) {
+            // (level and channel mode)
+            manual_memory_restore();
+            set_state(steady_state, memorized_level);
+        }
         else
         #endif
         set_state(steady_state, memorized_level);
