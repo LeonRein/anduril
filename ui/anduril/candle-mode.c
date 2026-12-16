@@ -30,6 +30,11 @@ uint8_t candle_mode_state(Event event, uint16_t arg) {
     // if the user told it to
     // cache this in case it changes when the timer is called
     uint8_t sunset_active = sunset_timer;
+    // while 5H is held, stay steady at the brightness setting (after the
+    // flicker's EV_tick in each tick), so its blinks start from there
+    if (event == EV_click5_hold) {
+        set_level(candle_mode_brightness);
+    }
     // clock tick
     sunset_timer_state(event, arg);
     // if the timer just expired, shut off

@@ -27,6 +27,8 @@ General:
   - Fixed the light fading out on the wrong LEDs when turning off also
     changes the channel mode (like with a zero-minute manual memory timer).
 
+  - Fixed candle mode's `5H` blink being randomly brighter or dark.
+
   - Changed `3C` in strobe / mood modes to skip channel modes which are
     turned off in `9H`, like in Ramp mode.
 
