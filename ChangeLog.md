@@ -33,6 +33,9 @@ General:
   - Changed `Lockout -> 2H` to use the channel mode saved with manual
     memory, not only its brightness.
 
+  - Added `1H` / `2H` brightness adjustment to police strobe, where its LEDs
+    can be dimmed.
+
 Hardware-specific changes:
 
   - Breaking change: New settings layout on lights with an aw2016 aux RGB

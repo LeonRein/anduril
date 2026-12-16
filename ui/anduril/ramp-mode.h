@@ -153,6 +153,7 @@ uint8_t memorized_level = DEFAULT_LEVEL;
         #define DEFAULT_AUX_LEVEL  MAX_LEVEL
     #endif
     #define same_channel_group(a,b)  ((! channel_is_aux(a)) == (! channel_is_aux(b)))
+    uint8_t *channel_group_level(uint8_t ch);
     void use_channel_group(uint8_t ch);
 #endif
 #ifdef USE_MANUAL_MEMORY

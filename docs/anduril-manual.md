@@ -630,6 +630,11 @@ In more detail, here is what each mode does:
     2-color police style strobe.  Only works on lights with 2 or more
     colors.
 
+    If the police strobe uses the main LEDs, or aux LEDs on a light with
+    an aux RGB control chip, `1H` / `2H` adjust its brightness.  It uses
+    the ramp's remembered brightness for those LEDs, so this changes the
+    ramp too.
+
   - Lightning storm mode
 
     Flashes at random brightness and random speed to simulate lightning
@@ -1246,7 +1251,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Strobe (any)   | Full   | `5C`    | Momentary mode (using current strobe)
 | Party strobe   | Full   |`1H`/`2H`| Faster / slower
 | Tactical strobe| Full   |`1H`/`2H`| Faster / slower
-| Police strobe  | -      | -       | None (brightness is Ramp Mode's last-used level)
+| Police strobe  | Full   |`1H`/`2H`| Brighter / dimmer (main LEDs, or aux LEDs
+|                |        |         | with an aux RGB control chip)
 | Lightning      | Full   | `1H`    | Interrupt current flash or start new one
 | Candle         | Full   |`1H`/`2H`| Brighter / dimmer
 | Candle         | Full   | `5H`    | Sunset timer on, add 5 minutes

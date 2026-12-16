@@ -728,6 +728,12 @@ uint8_t ramp_get_ceil() {
     return cfg.ramp_ceils[ramp_config_index()];
 }
 
+// the remembered brightness for channel ch's group (main or aux)
+uint8_t *channel_group_level(uint8_t ch) {
+    if (same_channel_group(ch, cfg.channel_mode)) return &memorized_level;
+    return &other_group_level;
+}
+
 // call this before ch becomes the ramp's channel (cfg.channel_mode),
 // so memorized_level has the brightness for ch's group
 void use_channel_group(uint8_t ch) {

@@ -82,6 +82,14 @@ uint8_t strobe_state(Event event, uint16_t arg) {
         }
         #endif
 
+        // police strobe brighter
+        // (or dimmer, like the ramp, if it starts at the top)
+        #ifdef USE_POLICE_STROBE_BRIGHTNESS
+        else if ((st == police_color_strobe_e) && police_strobe_dimmable) {
+            ramp_direction = police_strobe_adjust(arg, ramp_direction);
+        }
+        #endif
+
         // lightning has no adjustments
         //else if (st == lightning_storm_e) {}
 
@@ -121,6 +129,13 @@ uint8_t strobe_state(Event event, uint16_t arg) {
             if ((arg & 1) == 0) {
                 if (cfg.strobe_delays[st] < 255) cfg.strobe_delays[st] ++;
             }
+        }
+        #endif
+
+        // police strobe dimmer
+        #ifdef USE_POLICE_STROBE_BRIGHTNESS
+        else if ((st == police_color_strobe_e) && police_strobe_dimmable) {
+            police_strobe_adjust(1, -1);
         }
         #endif
 
@@ -233,17 +248,59 @@ inline void party_tactical_strobe_mode_iter(uint8_t st) {
 }
 #endif
 
+#ifdef USE_POLICE_STROBE_BRIGHTNESS
+// police strobe uses (and 1H/2H adjusts) the remembered brightness
+// of its LEDs, the same one the ramp uses for those LEDs
+#ifdef USE_AUXRGB_RAMPED_CHANNELS
+#define police_strobe_mem  (*channel_group_level(POLICE_COLOR_STROBE_CH1))
+#else
+#define police_strobe_mem  memorized_level
+#endif
+
+// police strobe brightness, kept within the ramp's floor and ceiling
+uint8_t police_strobe_level() {
+    ramp_update_config();
+    uint8_t b = police_strobe_mem;
+    if (b < ramp_floor) b = ramp_floor;
+    else if (b > ramp_ceil) b = ramp_ceil;
+    return b;
+}
+
+// change police strobe brightness by one step, within the ramp's limits
+// arg: 0 on the first frame of a button hold
+// returns the direction used, so the caller can keep ramping that way
+// (only call this if police_strobe_dimmable)
+int8_t police_strobe_adjust(uint16_t arg, int8_t dir) {
+    uint8_t b = police_strobe_level();  // also updates ramp limits
+    uint8_t lo = ramp_floor;
+    uint8_t hi = ramp_ceil;
+    // like the ramp: reverse direction if already at the end
+    if (! arg) {
+        if (b >= hi) dir = -1;
+        else if (b <= lo) dir = 1;
+    }
+    b += dir;
+    if (b < lo) b = lo;
+    else if (b > hi) b = hi;
+    police_strobe_mem = b;
+    return dir;
+}
+#endif
+
 #ifdef USE_POLICE_COLOR_STROBE_MODE
 inline void police_color_strobe_iter() {
     // one iteration of main loop()
     uint8_t del = 66;
-    // TODO: make police strobe brightness configurable
     uint8_t bright = memorized_level;
     //uint8_t channel = channel_mode;
 
     for (uint8_t i=0; i<10; i++) {
         if (0 == i) set_channel_mode(POLICE_COLOR_STROBE_CH1);
         else if (5 == i) set_channel_mode(POLICE_COLOR_STROBE_CH2);
+        #ifdef USE_POLICE_STROBE_BRIGHTNESS
+        // (check every flash, so 1H/2H changes show up right away)
+        if (police_strobe_dimmable) bright = police_strobe_level();
+        #endif
         set_level(bright);
         nice_delay_ms(del >> 1);
         set_level(STROBE_OFF_LEVEL);

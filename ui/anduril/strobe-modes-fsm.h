@@ -25,6 +25,12 @@
 #define USE_STROBE_STATE
 #endif
 
+// police strobe brightness can be adjusted with 1H/2H
+// (only where its LEDs can be dimmed, see police_strobe_dimmable)
+#if defined(USE_POLICE_COLOR_STROBE_MODE) && defined(USE_STROBE_STATE)
+#define USE_POLICE_STROBE_BRIGHTNESS
+#endif
+
 // internal numbering for strobe modes
 #ifdef USE_STROBE_STATE
 typedef enum {
