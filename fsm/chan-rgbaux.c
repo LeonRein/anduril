@@ -3,6 +3,56 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#ifdef USE_AUXRGB_RAMPED_CHANNELS
+
+// color of each aux channel mode, starting at CM_AUXRED
+// (bits: 0b00000BGR)
+PROGMEM const uint8_t auxrgb_channel_colors[] = {
+    0b001,  // red
+    0b011,  // yellow
+    0b010,  // green
+    0b110,  // cyan
+    0b100,  // blue
+    0b101,  // purple
+    0b111,  // white
+};
+
+// hwdef: convert a 1-based aux ramp level to a raw RGB brightness value
+// (declared here because rgb_uint_t isn't defined yet in chan-rgbaux.h)
+rgb_uint_t get_level_auxrgb(uint8_t level);
+
+// brightness for a 0-based channel level
+rgb_uint_t auxrgb_ramped_brightness(uint8_t level) {
+    return get_level_auxrgb(level + 1);  // get_level_auxrgb() is 1-based
+}
+
+// solid aux colors, at a brightness from the aux RGB ramp
+void set_level_auxrgb_color(uint8_t level) {
+    rgb_uint_t v = auxrgb_ramped_brightness(level);
+    uint8_t mask = pgm_read_byte(auxrgb_channel_colors
+                                 + (channel_mode - CM_AUXRED));
+    RGB_t color;
+    color.r = (mask & 0b001) ? v : 0;
+    color.g = (mask & 0b010) ? v : 0;
+    color.b = (mask & 0b100) ? v : 0;
+    set_auxrgb_pwm(color);
+}
+
+#if defined(USE_HSV2RGB) && defined(USE_CHANNEL_MODE_ARGS)
+// adjustable hue (channel mode arg), at a brightness from the aux RGB ramp
+void set_level_auxrgb_hsv(uint8_t level) {
+    #ifdef USE_CFG
+    uint8_t h = cfg.channel_mode_args[channel_mode];
+    #else
+    uint8_t h = channel_mode_args[channel_mode];
+    #endif
+    rgb_uint_t v = auxrgb_ramped_brightness(level);
+    set_auxrgb_pwm(hsv2rgb(h, 255, v));
+}
+#endif
+
+#else  // passive aux color channels (off / low / high only)
+
 void set_level_auxred(uint8_t level) {
     set_auxrgb_power(0b000001 << !(!(level)));  // red, high (level > 0) or low
 }
@@ -30,6 +80,8 @@ void set_level_auxprp(uint8_t level) {
 void set_level_auxwht(uint8_t level) {
     set_auxrgb_power(0b010101 << !(!(level)));  // red+green+blue, high (level > 0) or low
 }
+
+#endif  // ifdef USE_AUXRGB_RAMPED_CHANNELS
 
 bool gradual_tick_null(uint8_t gt) { return true; }  // do nothing
 

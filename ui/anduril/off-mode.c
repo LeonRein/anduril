@@ -391,10 +391,9 @@ uint8_t off_state(Event event, uint16_t arg) {
             uint8_t aux_level = hi
                     ? cfg.aw2016_level_hi
                     : cfg.aw2016_level_lo;
-            aux_level = aw2016_next_ramp_row(aux_level, 0);
+            aux_level = aw2016_next_level(aux_level, 0);
             if (hi) cfg.aw2016_level_hi = aux_level;
             else cfg.aw2016_level_lo = aux_level;
-            aw2016_set_ramp_current(aux_level);
             // preview with white aux
             aw2016_set_auxrgb_power(0b010101 << hi);
             save_config();

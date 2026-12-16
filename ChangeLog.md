@@ -29,6 +29,16 @@ General:
 
 Hardware-specific changes:
 
+  - Breaking change: New settings layout on lights with an aw2016 aux RGB
+    chip.  Reset to factory settings after flashing.  Affects
+    &hank-lume-x1-c, &hank-lume-n1, &fireflies-lume10 (0283, 0284,
+    0200-0207, 0453)
+
+  - Changed aw2016 aux RGB to one smooth brightness scale: linear PWM, with
+    the current range picked per color, so brightness is seamless across
+    range changes.  Aux channel modes follow the ramp.  Removed the aux
+    channel `8H`.  (0283, 0284, 0200-0207, 0453)
+
   - Changed aw2016 aux RGB chip to go to standby instead of resetting each
     time the LEDs turn off, and fixed it being used too soon after a reset.
     (0283, 0284, 0200-0207, 0453)

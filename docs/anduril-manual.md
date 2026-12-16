@@ -1014,7 +1014,8 @@ the same, except the brightness ramps between the two.  The same brightness
 ramp applies in that range during regular "on" modes, if enabled.
 
 On some models, POVD brightness can be adjusted further.  To do this, enter
-Batt Color mode then use `8H`.  This sets the peak brightness for POVD.
+Batt Color mode then use `8H`.  This sets the peak brightness for POVD, Batt
+Color mode, and RGB aux while the main LEDs are on.
 
 
 Misc Config Menu
@@ -1059,7 +1060,6 @@ times unless they're overridden by the mode the light is in:
 
   - `3C`: Next channel mode
   - `3H`: Adjust current channel mode (ramp tint, for example)
-  - `8H`: Adjust aux RGB brightness (aux channels only, on specific hardware)
   - `9H`: Channel mode config menu
 
 Details depend on the exact type of light used.  For example, if a light
@@ -1112,11 +1112,10 @@ Custom channel modes may work differently.
 On lights with channel modes, manual memory (`Ramp -> 10C`) saves the
 current brightness *and* channel mode.
 
-For lights with an aux RGB control chip, the brightness of the aux RGB modes
-can be configured.  To do this, go a mode like Ramp or Strobe, enable an aux
-channel mode, then use `8H` to change the brightness.  This only works on
-specific models from 2026 or later which have a dedicated chip to manage
-the RGB aux LEDs.
+For lights with an aux RGB control chip, the aux RGB channel modes follow
+the regular brightness ramp, like any other channel mode, and change
+brightness smoothly across the whole range.  This only works on specific models from 2026 or later which
+have a dedicated chip to manage the RGB aux LEDs.
 
 
 FAQ
@@ -1202,8 +1201,6 @@ This is a table of all button mappings in Anduril, in one place:
 | :---           | :--    | ------: | :-----
 | Any            | Any    | `3C`    | Next channel mode (i.e. next color mode)
 | Any            | Any    | `3H`    | Tint ramp (if this mode can)
-| Any            | Full   | `8H`    | Change aux RGB brightness (if hardware can)
-|                |        |         | (for the "On" modes like ramp and strobe)
 | Any            | Full   | `9H`    | Channel mode enable/disable menu:
 |                |        |         | N: click (or not) to enable (disable) mode N
 
@@ -1268,7 +1265,8 @@ This is a table of all button mappings in Anduril, in one place:
 |                |        |         | ... 1: single-color aux only
 |                |        |         | ... 2: RGB aux only
 |                |        |         | ... 3: both
-| Batt Color     | Full   | `8H`    | Change POVD brightness (if hardware can)
+| Batt Color     | Full   | `8H`    | Change brightness of POVD, Batt Color mode,
+|                |        |         | and RGB aux while on (if hardware can)
 
 | Mode           | UI     | Button  | Action
 | :---           | :--    | ------: | :-----

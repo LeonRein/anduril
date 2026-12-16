@@ -15,6 +15,10 @@ The AW2016 has 3 dimming methods:
   dimming.
 - Each of the R/G/B channels uses 8-bit PWM at 250 Hz.
 
+Anduril runs the PWM in the chip's linear mode and picks the current
+range per color automatically, so all aux brightness settings are levels
+of one aux ramp (`PWM3_LEVELS` in `anduril.h`).
+
 The lowest usable level without PWM is 5 mA at balance levels 4:1:1.  This is
 way too high to work as an aux standby "low" mode, since it still uses over
 1.3 mA of power.  Aux low really should be 0.1 mA or less.
@@ -51,8 +55,8 @@ However, it does have some benefits:
   still pretty low though.  They are still not viable as primary LEDs.
 - Very simple "breathing" animations are possible while the MCU is asleep.
   The "breathing" for each channel can also be offset to make a rainbow
-  cycle.  It will, however, be much brighter than an aux "low" mode, even at
-  the lowest brightness, because the internal animation system requires the
-  full PWM range of 0 to 255.  It cannot be dimmed to run at, for example,
-  0 to 32.
+  cycle.  The chip shortens the rise and fall times when the peak PWM is
+  low, so a breathing pattern can only get so dim before its rhythm speeds
+  up.  Anduril keeps the rhythm, so at the lowest brightness settings,
+  breathing is still brighter than an aux "low" mode.
 
