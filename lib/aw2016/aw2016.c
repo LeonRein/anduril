@@ -350,10 +350,19 @@ static void aw2016_set_color_pwm (uint8_t color, uint8_t pwm) {
 
 ////////// animations //////////
 
-// which brightness setting (standby low or high) a breathing pattern uses
-static uint8_t *aw2016_pattern_setting (uint8_t pattern) {
-    if (pattern == aux_aw2016_breathing_heavy_e) return &cfg.aw2016_level_hi;
-    return &cfg.aw2016_level_lo;  // normal and fast breathing
+#define aw2016_pattern_is_breathing(p)  (((p) >= aux_aw2016_breathing_e) \
+                                         && ((p) <= aux_aw2016_breathing_heavy_e))
+
+uint8_t *aw2016_pattern_setting (uint8_t pattern) {
+    if ((pattern == aux_high_e)
+        || (pattern == aux_aw2016_breathing_heavy_e)
+        #ifdef TICK_DURING_STANDBY
+        || (pattern == aux_blinking_e)  // its bright frames are "high"
+        #endif
+       ) return &cfg.aw2016_level_hi;
+    // low, normal and fast breathing, and the other blink patterns
+    // (whose frames are all "low")
+    return &cfg.aw2016_level_lo;
 }
 
 // how a breathing pattern runs on the chip
@@ -409,6 +418,28 @@ static uint16_t aw2016_breathing_setup (uint8_t pattern, aw2016_breathing_t *b) 
     // the peak actually shown (aw2016_fade_code() may have raised the PWM)
     uint16_t full = aw2016_full(1, b->range);
     return ((uint32_t)b->pwm * full + 127) / 255;
+}
+
+uint16_t aw2016_pattern_peak (uint8_t pattern) {
+    if (aw2016_pattern_is_breathing(pattern)) {
+        aw2016_breathing_t b;
+        return aw2016_breathing_setup(pattern, &b);
+    }
+    return aw2016_level_units(*aw2016_pattern_setting(pattern));
+}
+
+void aw2016_pattern_level_step (uint8_t pattern) {
+    uint8_t *setting = aw2016_pattern_setting(pattern);
+    uint16_t before = aw2016_pattern_peak(pattern);
+    uint16_t peak = before;
+    // (dim steps can look the same in a breathing pattern, so skip those)
+    for (uint8_t i = 0;  (peak == before) && (i < sizeof(aw2016_config_levels));  i ++) {
+        *setting = aw2016_next_level(*setting, 0);
+        peak = aw2016_pattern_peak(pattern);
+    }
+    // preview: steady white at the pattern's peak brightness
+    RGB16_t white = { peak, peak, peak };
+    aw2016_show_passive(white);
 }
 
 void aw2016_animation_do (uint8_t pattern, uint8_t color) {

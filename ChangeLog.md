@@ -42,6 +42,10 @@ Hardware-specific changes:
     Thermal regulation leaves aux channels alone.  Removed the aux channel
     `8H`.  (0283, 0284, 0200-0207, 0453)
 
+  - Changed `Off -> 8H` on aw2016 lights to adjust the brightness of the
+    current pattern, and added `Lockout -> 8H`.  (0283, 0284, 0200-0207,
+    0453)
+
   - Changed aw2016 aux RGB chip to go to standby instead of resetting each
     time the LEDs turn off, and fixed it being used too soon after a reset.
     (0283, 0284, 0200-0207, 0453)

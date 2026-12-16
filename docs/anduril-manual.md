@@ -941,10 +941,15 @@ When a light has a single-color aux LED and no RGB, it fast-blinks the
 aux LED in "off" modes when voltage is low.
 
 For lights with an aux RGB control chip, the brightness of the "low" and
-"high" modes can be configured.  To do this, go to Off mode, set the pattern
-to "low" or "high", then use `8H` to change the brightness.  This only works
-on specific models from 2026 or later which have a dedicated chip to manage
-the RGB aux LEDs.
+"high" modes can be configured.  To do this, go to Off mode or Lockout
+mode, set the pattern you want to adjust, then use `8H` to change its
+brightness.  This only works on specific models from 2026 or later which
+have a dedicated chip to manage the RGB aux LEDs.
+
+Off mode and Lockout mode share the two settings.  "Low" is used by low,
+breathing, fast breathing, and the single / double blinks; "high" by high,
+heavy breathing, and blinking.  Breathing can't get dimmer than its rhythm
+allows, so `8H` skips steps which would look the same.
 
 The aux LED behavior can be configured further by entering the Voltage Config
 Menu inside of Batt Check mode.
@@ -1155,8 +1160,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Off            | Full   | `7C`    | Aux LEDs: Next pattern
 | Off            | Full   | `7H`    | Aux LEDs: Next color
 | Off            | Full   | `8H`    | Aux LEDs: Next brightness (some models)
-|                |        |         | (set pattern to "low" or "high" first,
-|                |        |         |  to adjust brightness of that pattern)
+|                |        |         | (of the current pattern: changes the
+|                |        |         |  standby "low" or "high" brightness)
 | Off            | Full   | `9H`    | Misc Config menu (varies per light):
 |                |        |         | ?1: tint ramp style
 |                |        |         | ?2: jump start level
@@ -1220,6 +1225,8 @@ This is a table of all button mappings in Anduril, in one place:
 | Lockout        | Any    | `5C`    | On (ramp mode, ceiling level)
 | Lockout        | Full   | `7C`    | Aux LEDs: Next pattern
 | Lockout        | Full   | `7H`    | Aux LEDs: Next color
+| Lockout        | Full   | `8H`    | Aux LEDs: Next brightness (some models)
+|                |        |         | (of the current pattern, like in Off mode)
 | Lockout        | Full   | `10H`   | Auto-lock config menu:
 |                |        |         | 1: set timeout in minutes (0 = no auto-lock)
 

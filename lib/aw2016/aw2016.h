@@ -112,6 +112,16 @@ uint16_t aw2016_level_units (uint8_t level);
 // skipping steps below 'lowest', and wrapping around after the last one
 uint8_t aw2016_next_level (uint8_t level, uint8_t lowest);
 
+// which brightness setting (standby low or high) an aux pattern
+// (aux_modes_t) shows; for blink patterns, the one of the brightest frame
+uint8_t *aw2016_pattern_setting (uint8_t pattern);
+// peak brightness an aux pattern shows, in aw2016 units
+uint16_t aw2016_pattern_peak (uint8_t pattern);
+// `8H`: change the brightness setting 'pattern' shows to the next step which
+// looks different in that pattern, and preview the new peak with white aux
+// (the caller saves the config)
+void aw2016_pattern_level_step (uint8_t pattern);
+
 // start or continue a breathing animation (aux_aw2016_breathing_*_e)
 // color: 0b00BBGGRR, any bit of a color turns it on
 void aw2016_animation_do (uint8_t pattern, uint8_t color);
