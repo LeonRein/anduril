@@ -11,6 +11,14 @@ items should use one of these formats:
   - Documented
   - &brand-model: Hardware-specific change (NNNN, NNNN, ...)
 
+# Next
+
+General:
+
+  - Fixed `9H` channel menu on lights with more than 8 channel modes.
+    Turning off one of the first 8 also turned off all modes from 9 up.
+
+
 # 2026-12-11
 
 A couple new lights added, some older lights improved, easier process for
