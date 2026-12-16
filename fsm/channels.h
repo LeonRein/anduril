@@ -32,7 +32,9 @@ typedef struct Channel {
     #endif
 } Channel;
 
-Channel channels[];  // values are defined in the hwdef-*.c
+// values are defined in the hwdef-*.c
+// (const, so the compiler can evaluate channel flags at compile time)
+extern const Channel channels[];
 
 // TODO: size-optimize the case with only 1 channel mode?
 // (the arrays and stuff shouldn't be needed)

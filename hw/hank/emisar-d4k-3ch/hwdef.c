@@ -28,7 +28,7 @@ bool gradual_tick_hsv(uint8_t gt);
 bool gradual_tick_auto3(uint8_t gt);
 
 
-Channel channels[] = {
+const Channel channels[] = {
     { // main 2 LEDs only
         .set_level    = set_level_main2,
         .gradual_tick = gradual_tick_main2,
