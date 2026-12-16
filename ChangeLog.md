@@ -39,7 +39,8 @@ Hardware-specific changes:
     range changes.  Color balance 15:6:3 and range factors measured on a
     Fireflies E12.  Aux channel modes follow the ramp, reach full brightness
     at the ceiling.  Blinks on aux channels are brighter and longer.
-    Removed the aux channel `8H`.  (0283, 0284, 0200-0207, 0453)
+    Thermal regulation leaves aux channels alone.  Removed the aux channel
+    `8H`.  (0283, 0284, 0200-0207, 0453)
 
   - Changed aw2016 aux RGB chip to go to standby instead of resetting each
     time the LEDs turn off, and fixed it being used too soon after a reset.

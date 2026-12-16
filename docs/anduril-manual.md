@@ -864,6 +864,8 @@ Thermal regulation attempts to keep the light from overheating, and
 otherwise adjusts output to stay as close as possible to the
 user-configured temperature limit.  Thermal adjustments happen
 gradually, in steps so small they are difficult for humans to perceive.
+On lights with an aux RGB control chip, aux channel modes are not
+adjusted, since aux LEDs make almost no heat.
 
 
 Aux LEDs / Button LEDs

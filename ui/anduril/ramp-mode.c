@@ -326,6 +326,16 @@ uint8_t steady_state(Event event, uint16_t arg) {
     }
 
     #ifdef USE_THERMAL_REGULATION
+    #ifdef USE_AUXRGB_RAMPED_CHANNELS
+    // aux LEDs use a few mA at most, so dimming them can't cool the light
+    // (it would only dim them while the light is still hot from the main LEDs)
+    else if (channel_is_aux(channel_mode)
+             && ((event == EV_temperature_high)
+                 || (event == EV_temperature_low)
+                 || (event == EV_temperature_okay))) {
+        return EVENT_HANDLED;
+    }
+    #endif
     // overheating: drop by an amount proportional to how far we are above the ceiling
     else if (event == EV_temperature_high) {
         #if 0
