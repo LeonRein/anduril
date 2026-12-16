@@ -605,7 +605,9 @@ In more detail, here is what each mode does:
     If a timer is set, it will run until the timer expires, then get
     dimmer for one minute, then sputter and turn itself off.  Without a
     timer, candle mode runs until the user turns it off.  Brightness is
-    configurable.
+    configurable: it sets the brightest point of the flame, and the
+    flicker dims it from there by about the same fraction at every
+    brightness.
 
   - Bike flasher
 

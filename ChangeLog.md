@@ -35,6 +35,10 @@ General:
   - Changed `Lockout -> 2H` to use the channel mode saved with manual
     memory, not only its brightness.
 
+  - Changed candle mode to flicker by about the same fraction of its
+    brightness at every level.  The brightness setting is now the top of the
+    flicker.
+
   - Added `1H` / `2H` brightness adjustment to police strobe, where its LEDs
     can be dimmed.
 
