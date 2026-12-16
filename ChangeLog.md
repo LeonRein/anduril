@@ -36,7 +36,8 @@ Hardware-specific changes:
 
   - Changed aw2016 aux RGB to one smooth brightness scale: linear PWM, with
     the current range picked per color, so brightness is seamless across
-    range changes.  Aux channel modes follow the ramp.  Removed the aux
+    range changes.  Color balance 15:6:3 and range factors measured on a
+    Fireflies E12.  Aux channel modes follow the ramp.  Removed the aux
     channel `8H`.  (0283, 0284, 0200-0207, 0453)
 
   - Changed aw2016 aux RGB chip to go to standby instead of resetting each

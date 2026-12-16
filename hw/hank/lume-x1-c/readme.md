@@ -17,7 +17,8 @@ The AW2016 has 3 dimming methods:
 
 Anduril runs the PWM in the chip's linear mode and picks the current
 range per color automatically, so all aux brightness settings are levels
-of one aux ramp (`PWM3_LEVELS` in `anduril.h`).
+of one aux ramp (`PWM3_LEVELS` in `anduril.h`).  It uses a color balance
+of 15:6:3 (near neutral white).
 
 The lowest usable level without PWM is 5 mA at balance levels 4:1:1.  This is
 way too high to work as an aux standby "low" mode, since it still uses over

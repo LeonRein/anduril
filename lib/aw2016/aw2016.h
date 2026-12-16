@@ -37,29 +37,28 @@ typedef enum {
 #define AW2016_UNITS_MAX  (6*255)
 
 // color balance, CUR 0..15 per color
+// (the usual 15:4:5 is bluish, about 14000 K; 15:6:3 is about 6700 K)
 #ifndef AW2016_ACTIVE_CAL_R
 #define AW2016_ACTIVE_CAL_R  15
 #endif
 #ifndef AW2016_ACTIVE_CAL_G
-#define AW2016_ACTIVE_CAL_G   4
+#define AW2016_ACTIVE_CAL_G   6
 #endif
 #ifndef AW2016_ACTIVE_CAL_B
-#define AW2016_ACTIVE_CAL_B   5
+#define AW2016_ACTIVE_CAL_B   3
 #endif
 
 // full scale of each range (5, 10, 15, 30 mA) per color, in units, at the
-// balance above.  nominal: 1/6, 1/3, 1/2, and all of the 30 mA range.
-#ifndef AW2016_RANGE_UNITS
-#define AW2016_RANGE_UNITS  255, 510, 765, AW2016_UNITS_MAX
-#endif
+// balance above.  measured on a Fireflies E12, since the ranges aren't
+// exactly 1:2:3:6 and nominal values make the light jump up to 9 %.
 #ifndef AW2016_RANGE_UNITS_R
-#define AW2016_RANGE_UNITS_R  AW2016_RANGE_UNITS
+#define AW2016_RANGE_UNITS_R  213, 466, 726, AW2016_UNITS_MAX
 #endif
 #ifndef AW2016_RANGE_UNITS_G
-#define AW2016_RANGE_UNITS_G  AW2016_RANGE_UNITS
+#define AW2016_RANGE_UNITS_G  298, 581, 840, AW2016_UNITS_MAX
 #endif
 #ifndef AW2016_RANGE_UNITS_B
-#define AW2016_RANGE_UNITS_B  AW2016_RANGE_UNITS
+#define AW2016_RANGE_UNITS_B  255, 518, 777, AW2016_UNITS_MAX
 #endif
 
 // how the current range is configured (aw2016_active_range):
