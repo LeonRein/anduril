@@ -29,6 +29,9 @@
 // Aux color channels use active PWM and follow the ramp, like the HSV channel.
 // Requires hwdef support for set_auxrgb_pwm() and get_level_auxrgb().
 // An HSV channel can use set_level_auxrgb_hsv() (hue = channel mode arg).
+// A white channel can use set_level_auxrgb_cct() (color temperature =
+// channel mode arg), if the hwdef provides AUXRGB_WHITE_TABLE (see
+// fsm/chan-rgbaux.c).
 #define AUXRGB_RAMPED_CHANNEL \
     { \
         .set_level    = set_level_auxrgb_color, \
@@ -46,6 +49,7 @@
 
 void set_level_auxrgb_color(uint8_t level);
 void set_level_auxrgb_hsv(uint8_t level);
+void set_level_auxrgb_cct(uint8_t level);
 
 #else  // passive aux color channels (off / low / high only)
 

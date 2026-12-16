@@ -1136,6 +1136,13 @@ brightness.  Main LEDs and aux channels each remember their own
 brightness.  This only works on specific models from 2026 or later which
 have a dedicated chip to manage the RGB aux LEDs.
 
+On those lights, the aux channel modes are: adjustable hue, white with
+adjustable color temperature, and the solid colors.  In the white mode
+(off by default, the 3rd item in `9H`), `3H` adjusts the color temperature
+like tint ramping, from about 1800 K to 6500 K.  Warm white is dimmer, since
+it uses less of the green and blue LEDs.  In candle mode, this makes a
+decent tea light.
+
 
 FAQ
 ---

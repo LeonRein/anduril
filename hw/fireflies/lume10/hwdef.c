@@ -28,12 +28,18 @@ const Channel channels[] = {
         .gradual_tick = gradual_tick_null,
         .flags        = CHANNEL_FLAG_IS_AUX | CHANNEL_FLAG_HAS_ARGS
     },
+    { // aux RGB LEDs, white (color temperature = channel mode arg)
+        .set_level    = set_level_auxrgb_cct,
+        .gradual_tick = gradual_tick_null,
+        .flags        = CHANNEL_FLAG_IS_AUX | CHANNEL_FLAG_HAS_ARGS
+    },
     AUXRGB_CHANNELS
 };
 
 // HSV mode needs a different 3H handler
+// (aux white uses the default one, like tint: warm to cool, stops at the ends)
 StatePtr channel_3H_modes[NUM_CHANNEL_MODES] = {
-    NULL, circular_tint_3h,
+    NULL, circular_tint_3h, NULL,
 };
 
 void set_level_zero() {

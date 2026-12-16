@@ -58,6 +58,9 @@ Hardware-specific changes:
     channels alone.  Removed the aux channel `8H`.  (0283, 0284, 0200-0207,
     0453)
 
+  - Added aux white channel mode with adjustable color temperature (`3H`) on
+    aw2016 lights.  (0283, 0284, 0200-0207, 0453)
+
   - Changed `Off -> 8H` on aw2016 lights to adjust the brightness of the
     current pattern, and added `Lockout -> 8H`.  (0283, 0284, 0200-0207,
     0453)

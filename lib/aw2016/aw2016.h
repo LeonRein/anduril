@@ -88,6 +88,31 @@ typedef enum {
 #define AW2016_POVD_LEVEL_MIN  21
 #endif
 
+// aux white: brightest mix per color temperature, in units, warmest first
+// (measured like the range units; 1800 and 2000 K are as close to white
+//  as red + green can get)
+//   CCT (K):  1800, 2000, 2200, 2500, 2700, 3000, 3500, 4000, 5000, 6500
+#ifndef AW2016_WHITE_TABLE
+#define AW2016_WHITE_TABLE \
+    { 1530,  397,    0 }, \
+    { 1530,  493,    0 }, \
+    { 1530,  580,   24 }, \
+    { 1530,  693,   94 }, \
+    { 1530,  761,  148 }, \
+    { 1530,  854,  237 }, \
+    { 1530,  986,  404 }, \
+    { 1530, 1096,  585 }, \
+    { 1530, 1269,  960 }, \
+    { 1530, 1438, 1480 }
+#endif
+// default color temperature (channel mode arg): about 2700 K
+// (row 4 of 0..9 is at 4 * 255 / 9 = 113.3)
+#ifndef AW2016_WHITE_DEFAULT
+#define AW2016_WHITE_DEFAULT  113
+#endif
+#define AUXRGB_WHITE_TABLE    AW2016_WHITE_TABLE
+#define AUXRGB_WHITE_DEFAULT  AW2016_WHITE_DEFAULT
+
 ////////// globals //////////
 
 uint8_t aw2016_is_awake = 0;
