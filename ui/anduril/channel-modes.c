@@ -6,6 +6,22 @@
 
 #include "anduril/channel-modes.h"
 
+
+#if NUM_CHANNEL_MODES > 1
+uint8_t next_enabled_channel_mode(uint8_t m) {
+    uint8_t next = m;
+    // go to next channel mode until we find one which is enabled
+    // (and don't do any infinite loops if the user disabled them all)
+    uint8_t count = 0;
+    do {
+        count ++;
+        next = (next + 1) % NUM_CHANNEL_MODES;
+    } while ((! channel_mode_enabled(next)) && count < NUM_CHANNEL_MODES);
+    // (if none is enabled, the loop goes all the way around, back to m)
+    return next;
+}
+#endif
+
 uint8_t channel_mode_state(Event event, uint16_t arg) {
     #ifdef USE_CHANNEL_MODE_ARGS
     static int8_t tint_ramp_direction = 1;
@@ -27,18 +43,7 @@ uint8_t channel_mode_state(Event event, uint16_t arg) {
     #if NUM_CHANNEL_MODES > 1
     // 3 clicks: next channel mode
     else if (event == EV_3clicks) {
-        uint8_t next = channel_mode;
-        // go to next channel mode until we find one which is enabled
-        // (and don't do any infinite loops if the user disabled them all)
-        uint8_t count = 0;
-        do {
-            count ++;
-            next = (next + 1) % NUM_CHANNEL_MODES;
-        } while ((! channel_mode_enabled(next)) && count < NUM_CHANNEL_MODES);
-        //} while ((! channel_modes_enabled[next]) && count < NUM_CHANNEL_MODES);
-
-        // undo change if infinite loop detected (redundant?)
-        //if (NUM_CHANNEL_MODES == count) next = channel_mode;
+        uint8_t next = next_enabled_channel_mode(channel_mode);
 
         // if mode hasn't changed, abort
         if (channel_mode == next)

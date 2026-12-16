@@ -27,6 +27,9 @@ General:
   - Fixed the light fading out on the wrong LEDs when turning off also
     changes the channel mode (like with a zero-minute manual memory timer).
 
+  - Changed `3C` in strobe / mood modes to skip channel modes which are
+    turned off in `9H`, like in Ramp mode.
+
 Hardware-specific changes:
 
   - Breaking change: New settings layout on lights with an aw2016 aux RGB

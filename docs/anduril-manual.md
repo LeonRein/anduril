@@ -584,6 +584,8 @@ In all of these modes, a few actions are available:
 
   - `1C`: Turn off.
   - `2C`: Next strobe / mood mode.
+  - `3C`: Next channel mode (only those enabled in `9H`), saved per
+          strobe / mood mode.
   - `1H`: Increase brightness, or strobe faster.  (except lightning)
   - `2H`: Decrease brightness, or strobe slower.  (except lightning)
   - `4C`: Previous strobe / mood mode.
@@ -1236,7 +1238,7 @@ This is a table of all button mappings in Anduril, in one place:
 | :---           | :--    | ------: | :-----
 | Strobe (any)   | Full   | `1C`    | Off
 | Strobe (any)   | Full   | `2C`    | Next strobe mode
-| Strobe (any)   | Full   | `3C`    | Next channel mode (saved per strobe mode)
+| Strobe (any)   | Full   | `3C`    | Next enabled channel mode (saved per strobe mode)
 | Strobe (any)   | Full   | `4C`    | Prev strobe mode
 | Strobe (any)   | Full   | `5C`    | Momentary mode (using current strobe)
 | Party strobe   | Full   |`1H`/`2H`| Faster / slower

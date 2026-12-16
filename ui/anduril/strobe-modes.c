@@ -46,8 +46,9 @@ uint8_t strobe_state(Event event, uint16_t arg) {
     #if (NUM_CHANNEL_MODES > 1) && defined(USE_CHANNEL_PER_STROBE)
     // 3 clicks: rotate through channel modes for the current strobe
     else if (event == EV_3clicks) {
-        // TODO: maybe skip aux modes?
-        set_channel_mode((channel_mode + 1) % NUM_CHANNEL_MODES);
+        // (only the channel modes enabled in the channel menu,
+        //  like 3C in ramp mode)
+        set_channel_mode(next_enabled_channel_mode(channel_mode));
         cfg.strobe_channels[st] = channel_mode;
         save_config();
         return EVENT_HANDLED;
