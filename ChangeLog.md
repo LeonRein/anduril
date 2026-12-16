@@ -27,6 +27,11 @@ General:
   - Fixed the light fading out on the wrong LEDs when turning off also
     changes the channel mode (like with a zero-minute manual memory timer).
 
+Hardware-specific changes:
+
+  - Fixed the first setting saved after inserting a battery sometimes
+    getting lost on avr32dd20 lights.
+
 
 # 2026-12-11
 

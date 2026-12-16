@@ -6,6 +6,11 @@
 
 #include <avr/eeprom.h>
 
+// the MCU may provide its own byte writer
+#ifndef MCU_EEPROM_UPDATE_BYTE
+#define MCU_EEPROM_UPDATE_BYTE  eeprom_update_byte
+#endif
+
 // set this higher to enable normal eeprom functions
 // TODO: rename to EEPROM_BYTES_NEEDED or similar, to make purpose clearer
 #ifndef EEPROM_BYTES

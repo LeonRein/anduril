@@ -40,11 +40,11 @@ void save_eeprom() {
 
     // save the actual data
     for(uint8_t i=0; i<EEPROM_BYTES; i++) {
-        eeprom_update_byte((uint8_t *)(EEP_START+1+i), eeprom[i]);
+        MCU_EEPROM_UPDATE_BYTE((uint8_t *)(EEP_START+1+i), eeprom[i]);
     }
 
     // save the marker last, to indicate the transaction is complete
-    eeprom_update_byte((uint8_t *)EEP_START, EEP_MARKER);
+    MCU_EEPROM_UPDATE_BYTE((uint8_t *)EEP_START, EEP_MARKER);
     sei();
 }
 #endif
@@ -91,7 +91,7 @@ void save_eeprom_wl() {
     // erase old state
     uint8_t * offset = eep_wl_prev_offset;
     for (uint8_t i = 0; i < EEPROM_WL_BYTES+1; i ++) {
-        eeprom_update_byte(offset+i, 0xFF);
+        MCU_EEPROM_UPDATE_BYTE(offset+i, 0xFF);
     }
 
     // save new state
@@ -100,11 +100,11 @@ void save_eeprom_wl() {
     eep_wl_prev_offset = offset;
     // marker byte
     // FIXME: write the marker last, to signal completed transaction
-    eeprom_update_byte(offset, EEP_MARKER);
+    MCU_EEPROM_UPDATE_BYTE(offset, EEP_MARKER);
     offset ++;
     // user data
     for(uint8_t i=0; i<EEPROM_WL_BYTES; i++, offset++) {
-        eeprom_update_byte(offset, eeprom_wl[i]);
+        MCU_EEPROM_UPDATE_BYTE(offset, eeprom_wl[i]);
     }
     sei();
 }
