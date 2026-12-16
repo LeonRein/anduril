@@ -18,6 +18,9 @@ uint8_t off_state(Event event, uint16_t arg) {
 
     // turn emitter off when entering state
     if (event == EV_enter_state) {
+        #if NUM_CHANNEL_MODES > 1
+        uint8_t prev_channel = channel_mode;
+        #endif
         // turn off
         off_state_set_level(0);
         #if defined(USE_MANUAL_MEMORY)  // && (ROM_SIZE > 10000)
@@ -28,6 +31,19 @@ uint8_t off_state(Event event, uint16_t arg) {
                     && (! cfg.manual_memory_timer)
                 #endif
             ) { manual_memory_restore(); }
+        #endif
+        #if NUM_CHANNEL_MODES > 1
+            // reset to ramp mode's channel when light turns off
+            channel_mode = cfg.channel_mode;
+            // if that's a different channel, turn off right away, instead
+            // of fading out on LEDs which weren't on (they could be much
+            // brighter at the same level, like main LEDs after aux)
+            if (channel_mode != prev_channel) {
+                #ifdef USE_SMOOTH_STEPS
+                smooth_steps_in_progress = 0;
+                #endif
+                set_level(0);
+            }
         #endif
         #ifdef USE_SMOOTH_STEPS
             // don't go to sleep while animating
@@ -41,10 +57,6 @@ uint8_t off_state(Event event, uint16_t arg) {
             }
         #endif
         ticks_since_on = 0;
-        #if NUM_CHANNEL_MODES > 1
-            // reset to ramp mode's channel when light turns off
-            channel_mode = cfg.channel_mode;
-        #endif
         #if defined(USE_AUXRGB_LEDS)
         // redundant, sleep tick does the same thing
         //rgb_led_update(cfg.auxrgb_off_mode, 0);

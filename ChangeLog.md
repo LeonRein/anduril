@@ -24,6 +24,9 @@ General:
   - Fixed Batt Check getting skipped when started with quick clicks while
     Smooth Steps was still fading out.
 
+  - Fixed the light fading out on the wrong LEDs when turning off also
+    changes the channel mode (like with a zero-minute manual memory timer).
+
 
 # 2026-12-11
 
