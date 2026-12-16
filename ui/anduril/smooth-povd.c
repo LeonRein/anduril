@@ -35,8 +35,14 @@ uint8_t smooth_povd_state(Event event, uint16_t arg) {
     }
 
     else if (event == EV_leave_state) {
+        #ifdef USE_AW2016
+        // turn off the aux LEDs and let the chip sleep right away
+        // (set_level(0) skips the aux LEDs while going to standby)
+        set_auxrgb_power(0);
+        #else
         RGB_t color = { .r=0, .g=0, .b=0 };
         set_auxrgb_pwm(color);
+        #endif
         set_level(0);
         return EVENT_HANDLED;
     }
